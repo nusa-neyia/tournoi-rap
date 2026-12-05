@@ -54,7 +54,7 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
 .go{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px}
 .teaser{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-content:center}
 .teaser div{aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
-.teaser img{width:100%;height:100%;object-fit:cover;filter:blur(10px);transform:scale(1.2)}
+.teaser canvas{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 
 /* jeu */
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 20px}
@@ -66,8 +66,13 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
 
 .stage{--ph:clamp(220px,calc(100svh - 250px),560px);display:grid;grid-template-columns:var(--ph) minmax(0,420px);justify-content:center;align-items:center;gap:clamp(18px,3vw,40px);margin-top:18px}
 .photo{position:relative;width:var(--ph);aspect-ratio:1;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);transition:box-shadow .25s,border-color .25s}
-.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.18);transition:filter 1.2s ease,transform 1.2s ease}
-.photo.clear img{transform:scale(1)}
+.photo img,.photo canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.photo canvas{image-rendering:pixelated;image-rendering:crisp-edges;transition:opacity .6s}
+.photo img{opacity:0;transition:opacity .6s}
+.photo.clear img{opacity:1}
+.photo.clear canvas{opacity:0}
+.photo .credit{position:absolute;top:14px;left:14px;z-index:2;font-size:10px;color:#fff9;background:#0a091199;border-radius:6px;padding:2px 7px;opacity:0;transition:opacity .4s;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.photo.clear .credit{opacity:1}
 .photo .pts{position:absolute;top:14px;right:14px;z-index:2;background:#0a0911cc;border:1px solid var(--line2);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;color:var(--vio3)}
 .photo .tm{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffffff14;z-index:2}
 .photo .tm b{display:block;height:100%;width:0;background:var(--vio2)}
@@ -136,7 +141,7 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
   <section id="sSetup">
     <div class="homehead">
       <h1 class="disp">Qui est l'artiste ?</h1>
-      <div class="lbl">Une photo floutée, un rappeur à trouver</div>
+      <div class="lbl">Une photo pixelisée, un rappeur à trouver</div>
     </div>
     <div class="setup">
       <div class="panel">
@@ -152,11 +157,11 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
           </div>
         </div>
         <div class="opt">
-          <span class="lbl">Vitesse du défloutage</span>
+          <span class="lbl">Temps par étape</span>
           <div class="seg" id="optSpeed">
-            <button data-v="5" aria-pressed="false">Lent</button>
-            <button data-v="3.5" aria-pressed="true">Normal</button>
-            <button data-v="2" aria-pressed="false">Rapide</button>
+            <button data-v="9" aria-pressed="false">Lent · 9 s</button>
+            <button data-v="6" aria-pressed="true">Normal · 6 s</button>
+            <button data-v="4" aria-pressed="false">Rapide · 4 s</button>
           </div>
         </div>
         <div class="go">
@@ -166,9 +171,9 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
       <div class="panel">
         <span class="lbl" style="display:block;margin-bottom:12px">Règles</span>
         <ul class="rules">
-          <li>La photo est <b>très floue</b> au début et devient nette petit à petit.</li>
-          <li>Plus tu trouves vite, plus tu gagnes : <b>5 points</b>, puis 4, 3, 2, 1.</li>
-          <li><b>Défloute</b> pour avoir un indice, mais ça coûte un point.</li>
+          <li>La photo est <b>en gros pixels</b> au début, puis devient plus fine en 3 étapes.</li>
+          <li>Plus tu trouves vite, plus tu gagnes : <b>3 points</b>, puis 2, puis 1.</li>
+          <li><b>Plus net</b> passe à l'étape suivante, mais ça coûte un point.</li>
           <li>Mauvaise réponse ou <b>Passer</b> : 0 point.</li>
         </ul>
         <div class="teaser" id="teaser" style="margin-top:20px"></div>
@@ -185,8 +190,10 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
     </div>
     <div class="stage">
       <div class="photo" id="photo">
-        <img id="pImg" alt="Photo floutée d'un rappeur">
-        <span class="pts" id="pPts">5 pts</span>
+        <img id="pImg" alt="">
+        <canvas id="pCv" aria-label="Photo pixelisée d'un rappeur"></canvas>
+        <span class="credit" id="pCred"></span>
+        <span class="pts" id="pPts">3 pts</span>
         <div class="tm"><b id="pTm"></b></div>
         <div class="reveal"><div class="res" id="rRes"></div><div class="nm disp" id="rName"></div></div>
       </div>
@@ -200,7 +207,7 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
         </form>
         <div class="hint" id="hint"></div>
         <div class="acts">
-          <button class="btn" id="bClear">Défloute (−1)</button>
+          <button class="btn" id="bClear">Plus net (−1)</button>
           <button class="btn" id="bSkip">Passer</button>
           <button class="btn main hide" id="bNext">Suivant</button>
         </div>
@@ -231,7 +238,7 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
 
 <script>
 // [nom, photo Deezer]
-const RAW = [["Werenoi","c9a941ffdfec123385b9e0b8b20f9ac0"],["Ninho","7601c5c0e2bd16cb585898316fd0dfec"],["SCH","50e50c8c9204a9bb953303de2ff52fe8"],["Koba LaD","93372c1fdc04dba60644e7d6b4e238e3"],["Zola","5d4f7e9995868d0cc9b23259a681f7f8"],["Jul","16eb681d72934d4db17088dfc216669d"],["PNL","9277fdce45b79945918c24f69cb6e8e3"],["Booba","38b687e97c6874e744d305ef2ca8d0d0"],["Kaaris","8a9a1bab807db8050351e3278ef56483"],["Damso","f1a596b126611260994271ce4cb54bb0"],["Gazo","54c1dc208f92240e9d56b595708ed284"],["Niska","f03af182a46b9f16be9c3a16d0771286"],["Naps","9ee5c26686a77948eee226920b48c8c0"],["Soolking","590841214b6ab3cb5fecc5245ff5db6b"],["Lacrim","69f34d0c06dd1393ed2fc981bd75391f"],["Rohff","ecc370565ea0075d56d25aebc1eb97fc"],["La Fouine","d9347b8837fa512b438fd83cfb44a0bf"],["Sofiane","8c9297e9604abb466183f66a5d10e36a"],["Freeze Corleone","cdac7dd9008bcce4c12809c93989e348"],["Orelsan","cb21b6617783e6050240ba76ca9b3034"],["Vald","c49cad70e83b5dccd3ebd0c96cb098d4"],["Alonzo","6135b5af00e064cc9582748d3c51612a"],["Leto","1167ea13ff15793dab8528f7cef9e9ac"],["Maes","14c919011b4dc5575aa64bcf7311aa5d"],["Heuss L'enfoiré","af51b1402b32aed423c0fefcaea21be7"],["Gradur","bcdc5604c1e8a8c3f212be3082b980c3"],["GIMS","ba02785ee0a58180ca0e8dd37190d107"],["Soprano","45f842b249d802e78c8c9051532cf240"],["SDM","330038fdb64b558777faf2fc04a78389"],["Guy2Bezbar","5e0754aa0d3ebef5753966a98452dd30"],["Zkr","2f0986bbdbabe90f4aa1901def8e9dac"],["Bigflo & Oli","07408e0ffeeae4b388e5b35c22c3ede3"],["Timal","49a230282599d7354c95a5be736c906c"],["Rsko","154f477c302890af598f67d74332603a"],["Kerchak","acca7f8bbbb166112992517324ec3b15"],["Hatik","07a828c5bc2d8c18c939711a50902b6f"],["Naza","151dee5608b02df4b5b36190c1b74df6"],["KeBlack","7478b5c1c63a039103ec52f9eb99b17c"],["Landy","821d7de384a7d54485ebe5be2fb0ffe2"],["Bosh","a5247f2aca22095ea406e1c5ebc7af65"],["Gambino La MG","4cb970c5470d755c9c30295b84c33d0a"],["PLK","f57f9dca944e55afdd99802491c49823"],["Niro","572831844e25b714cab8a26059831a20"],["Lartiste","bebf28cdc0e98b16049580bd08423144"],["Elams","bb492b57d9afd5ac4e16b48221782ecc"],["Bouss","76f414b6e2dba3ff2d0e7c4b4dd87bc4"],["Mister V","be5c9487954a446a1b70212883fea9b0"],["Moha La Squale","1ddfb94bbf38693aed5cadcfea8174ed"],["Shay","407b92533e5e3b49d691cd1425ccddb5"],["Kofs","c5661c438528160ad5c33f7a2b98055e"],["DA Uzi","a03b90939750c2613092e243d993c567"],["Jolagreen23","ee7069da951e11e206128ffb55e1f3d7"],["Sneazzy","5877635570c7c7f7983f5a8a81cb7663"]];
+const RAW = [["Ninho","ninho-1.jpg","Fab_Photo_29 · CC BY-SA 2.0 · Wikimedia Commons"],["Ninho","ninho-2.jpg","Fab_Photo_29 · CC BY-SA 2.0 · Wikimedia Commons"],["Ninho","ninho-3.jpg","Fab_Photo_29 · CC BY-SA 2.0 · Wikimedia Commons"],["SCH","sch-1.jpg","Exilexi · CC BY-SA 4.0 · Wikimedia Commons"],["SCH","sch-2.jpg","Chabe01 · CC BY-SA 4.0 · Wikimedia Commons"],["SCH","sch-3.jpg","Chabe01 · CC BY-SA 4.0 · Wikimedia Commons"],["Koba LaD","koba-lad-1.jpg","J24N · CC BY-SA 4.0 · Wikimedia Commons"],["Zola","zola-1.jpg","J24N · CC BY-SA 4.0 · Wikimedia Commons"],["Zola","zola-2.jpg","200izo · CC BY 4.0 · Wikimedia Commons"],["PNL","pnl-1.jpg","HansenG · CC BY 3.0 · Wikimedia Commons"],["Booba","booba-1.jpg","Arnaud.scherer · CC BY-SA 4.0 · Wikimedia Commons"],["Booba","booba-2.jpg","Thesupermat · CC BY-SA 4.0 · Wikimedia Commons"],["Booba","booba-3.jpg","BorisAhonon · CC BY-SA 4.0 · Wikimedia Commons"],["Kaaris","kaaris-1.jpg","BorisAhonon · CC BY-SA 4.0 · Wikimedia Commons"],["Kaaris","kaaris-2.jpg","BorisAhonon · CC BY-SA 4.0 · Wikimedia Commons"],["Damso","damso-1.jpg","Thesupermat · CC BY-SA 4.0 · Wikimedia Commons"],["Damso","damso-2.jpg","Thesupermat · CC BY-SA 4.0 · Wikimedia Commons"],["Damso","damso-3.jpg","Thesupermat · CC BY-SA 4.0 · Wikimedia Commons"],["Lacrim","lacrim-1.jpg","freestylederue · CC BY 3.0 · Wikimedia Commons"],["Rohff","rohff-1.jpg","Dreezy94 · CC BY-SA 4.0 · Wikimedia Commons"],["La Fouine","la-fouine-1.jpg","Ludovic ETIENNE · CC BY 2.0 · Wikimedia Commons"],["La Fouine","la-fouine-2.jpg","Nicolas Richoffer · CC BY-SA 4.0 · Wikimedia Commons"],["La Fouine","la-fouine-3.jpg","Mercorsurimi · CC BY-SA 4.0 · Wikimedia Commons"],["Sofiane","sofiane-1.jpg","Kacy Bao · CC BY-SA 4.0 · Wikimedia Commons"],["Sofiane","sofiane-2.jpg","Kacy Bao · CC BY-SA 4.0 · Wikimedia Commons"],["Orelsan","orelsan-1.jpg","fjludo on Flickr · CC BY 2.0 · Wikimedia Commons"],["Orelsan","orelsan-2.jpg","Georges Biard · CC BY-SA 4.0 · Wikimedia Commons"],["Orelsan","orelsan-3.jpg","ManoSolo13241324 · CC0 · Wikimedia Commons"],["Vald","vald-1.jpg","Rzom_ · CC BY-SA 2.0 · Wikimedia Commons"],["Vald","vald-2.jpg","Thesupermat · CC BY-SA 4.0 · Wikimedia Commons"],["Vald","vald-3.jpg","Thesupermat · CC BY-SA 4.0 · Wikimedia Commons"],["Gradur","gradur-1.jpg","J24N · CC BY-SA 4.0 · Wikimedia Commons"],["Soprano","soprano-1.jpg","Mickaël Schauli · CC BY-SA 4.0 · Wikimedia Commons"],["Soprano","soprano-2.jpg","Mickaël Schauli · CC BY-SA 4.0 · Wikimedia Commons"],["SDM","sdm-1.jpg","Jordan Mob · CC BY-SA 4.0 · Wikimedia Commons"],["Guy2Bezbar","guy2bezbar-1.jpg","Genydeal · CC BY-SA 4.0 · Wikimedia Commons"],["Bigflo & Oli","bigflo-oli-1.jpg","Catteridge · CC BY-SA 4.0 · Wikimedia Commons"],["Bigflo & Oli","bigflo-oli-2.jpg","Ex Machina 007 · CC BY-SA 3.0 · Wikimedia Commons"],["Bigflo & Oli","bigflo-oli-3.jpg","Mickaël Schauli · CC BY-SA 4.0 · Wikimedia Commons"],["Hatik","hatik-1.jpg","Jiròni Picas · CC BY-SA 4.0 · Wikimedia Commons"],["Hatik","hatik-2.jpg","Elyot Boudart · CC BY-SA 4.0 · Wikimedia Commons"],["KeBlack","keblack-2.jpg","Gildas LISSASSI · CC BY-SA 4.0 · Wikimedia Commons"],["Mister V","mister-v-1.jpg","Damien Raynaud · CC BY-SA 4.0 · Wikimedia Commons"],["Mister V","mister-v-2.jpg","Zack · CC BY 4.0 · Wikimedia Commons"],["Nekfeu","nekfeu-1.jpg","Georges Biard · CC BY-SA 3.0 · Wikimedia Commons"],["Nekfeu","nekfeu-2.jpg","François Guillot · CC BY-SA 4.0 · Wikimedia Commons"],["Rim'K","rim-k-1.jpg","Nicolas Richoffer · CC BY-SA 4.0 · Wikimedia Commons"],["Dinos","dinos-1.jpg","Fab_Photo_29 · CC BY-SA 2.0 · Wikimedia Commons"],["Jolagreen23","jolagreen23-1.jpg","J24N · CC BY-SA 4.0 · Wikimedia Commons"],["Werenoi","werenoi-1.jpg","J24N · CC BY-SA 4.0 · Wikimedia Commons"]];
 // autres façons d'écrire le nom, acceptées en mode « Écrire le nom »
 const ALIAS = {
   'Koba LaD':['koba','kobalade'], 'GIMS':['maitregims'], "Heuss L'enfoiré":['heuss','heusslenfoire'],
@@ -240,8 +247,9 @@ const ALIAS = {
   'Freeze Corleone':['freeze'], 'DA Uzi':['uzi'], 'Sofiane':['fianso'], 'KeBlack':['keblack'], 'Soprano':['sopra'],
   'Werenoi':['werenoir'], 'Jul':['jull'], 'PLK':['polak'], 'Kaaris':['karis'], 'Soolking':['soolkin'],
 };
-const ART = RAW.map(([n, p]) => ({ n, img: `https://cdn-images.dzcdn.net/images/artist/${p}/500x500-000000-80-0-0.jpg` }));
-const BLUR = [42, 28, 18, 10, 5];          // flou à 5, 4, 3, 2, 1 point(s)
+// plusieurs photos possibles par rappeur : une est tirée au hasard à chaque partie
+const ART = Object.entries(RAW.reduce((m, [n, f, c]) => ((m[n] ||= []).push({ f: 'photos/' + f, c }), m), {})).map(([n, ph]) => ({ n, ph }));
+const BLUR = [8, 16, 32];                  // nombre de gros pixels par côté : 3, 2, 1 point(s)
 const $ = id => document.getElementById(id);
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'et').replace(/[^a-z0-9]/g, '');
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -259,7 +267,7 @@ function matches(input, a){
   return keys.some(k => k === x || (k.length >= 4 && lev(k, x) <= (k.length >= 9 ? 2 : 1)));
 }
 
-const opts = { n: 10, mode: 'qcm', speed: 3.5 };
+const opts = { n: 10, mode: 'qcm', speed: 6 };
 let deck = [], i = 0, score = 0, level = 0, done = false, results = [], tick = null, t0 = 0;
 
 function screen(id){
@@ -274,13 +282,23 @@ function seg(el, key, parse){
     opts[key] = parse(b.dataset.v);
   });
 }
-$('optN').innerHTML = [10, 20, 30].map(n => `<button data-v="${n}" aria-pressed="${n === 10}">${n}</button>`).join('')
+$('optN').innerHTML = [10, 20, 30].filter(n => n < ART.length).map(n => `<button data-v="${n}" aria-pressed="${n === 10}">${n}</button>`).join('')
   + `<button data-v="${ART.length}" aria-pressed="false">Tous (${ART.length})</button>`;
 seg($('optN'), 'n', Number); seg($('optMode'), 'mode', String); seg($('optSpeed'), 'speed', Number);
-$('teaser').innerHTML = shuffle(ART.slice()).slice(0, 8).map(a => `<div><img src="${a.img}" alt=""></div>`).join('');
+// dessine la photo en gros pixels (b pixels par côté)
+function pixelate(cv, img, b){
+  let src = img, w = img.naturalWidth;
+  // réduction par moitiés pour une moyenne propre des couleurs
+  while (w / 2 > b) { const t = document.createElement('canvas'); w = Math.max(b, w / 2 | 0); t.width = t.height = w; t.getContext('2d').drawImage(src, 0, 0, w, w); src = t; }
+  cv.width = cv.height = b;
+  const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, b, b);
+}
+const pick = a => { const p = a.ph[Math.random() * a.ph.length | 0]; return { n: a.n, img: p.f, cred: p.c }; };
+$('teaser').innerHTML = shuffle(ART.slice()).slice(0, 8).map(() => '<div><canvas></canvas></div>').join('');
+shuffle(ART.slice()).slice(0, 8).forEach((a, k) => { const im = new Image(); im.onload = () => pixelate($('teaser').querySelectorAll('canvas')[k], im, 10); im.src = pick(a).img; });
 
 function start(){
-  deck = shuffle(ART.slice()).slice(0, opts.n);
+  deck = shuffle(ART.slice()).slice(0, opts.n).map(pick);
   i = 0; score = 0; results = [];
   $('choices').classList.toggle('hide', opts.mode !== 'qcm');
   $('typed').classList.toggle('hide', opts.mode !== 'txt');
@@ -296,8 +314,10 @@ function round(){
   done = false; level = 0;
   const ph = $('photo'); ph.className = 'photo';
   const img = $('pImg');
-  img.style.transition = 'none'; img.style.filter = `blur(${BLUR[0]}px)`; img.offsetWidth; img.style.transition = '';
+  const cv = $('pCv'); cv.width = cv.height = 1; cv.getContext('2d').clearRect(0, 0, 1, 1);
+  img.onload = img.onerror = null;
   img.src = a.img;
+  $('pCred').textContent = a.cred ? 'Photo : ' + a.cred : '';
   $('rRes').textContent = ''; $('rName').textContent = '';
   $('hint').textContent = ''; $('hint').className = 'hint';
   $('bNext').classList.add('hide'); $('bClear').classList.remove('hide'); $('bSkip').classList.remove('hide');
@@ -306,17 +326,16 @@ function round(){
   $('gProg').style.width = (i / deck.length * 100) + '%';
   $('gScore').textContent = score;
   if (opts.mode === 'qcm') {
-    const others = shuffle(ART.filter(x => x !== a)).slice(0, 3);
+    const others = shuffle(ART.filter(x => x.n !== a.n)).slice(0, 3);
     $('choices').innerHTML = shuffle([a, ...others]).map(x => `<button class="choice" data-n="${x.n.replace(/"/g, '&quot;')}">${x.n}</button>`).join('');
   } else {
     $('tIn').value = ''; $('tIn').disabled = false;
     setTimeout(() => $('tIn').focus(), 50);
   }
-  setLevel(0);
   preload(i + 1);
   // le flou descend tout seul d'un cran toutes les `speed` secondes (dès que la photo est chargée)
   clearInterval(tick);
-  const go = () => { t0 = Date.now(); clearInterval(tick); tick = setInterval(step, 100); };
+  const go = () => { setLevel(0); t0 = Date.now(); clearInterval(tick); tick = setInterval(step, 100); };
   if (img.complete && img.naturalWidth) go(); else { img.onload = go; img.onerror = go; }
 }
 function step(){
@@ -328,7 +347,7 @@ function step(){
 }
 function setLevel(lv){
   level = lv;
-  $('pImg').style.filter = `blur(${BLUR[lv]}px)`;
+  if ($('pImg').naturalWidth) pixelate($('pCv'), $('pImg'), BLUR[lv]);
   $('pPts').textContent = pts() + (pts() > 1 ? ' pts' : ' pt');
   $('bClear').disabled = lv >= BLUR.length - 1;
 }
@@ -345,10 +364,9 @@ function finish(ok){
   const a = deck[i], got = ok ? pts() : 0;
   score += got; results.push({ a, got });
   const ph = $('photo'); ph.classList.add('clear', ok ? 'good' : 'bad');
-  $('pImg').style.filter = 'blur(0)';
   $('pPts').textContent = ok ? `+${got}` : '0 pt';
   $('pTm').style.width = '100%';
-  $('rRes').textContent = ok ? (got === 5 ? 'Direct, bien joué' : 'Trouvé') : 'Raté, c\'était';
+  $('rRes').textContent = ok ? (got === BLUR.length ? 'Direct, bien joué' : 'Trouvé') : 'Raté, c\'était';
   $('rName').textContent = a.n;
   $('gScore').textContent = score;
   $('bClear').classList.add('hide'); $('bSkip').classList.add('hide');
@@ -391,7 +409,7 @@ $('bQuit').onclick = () => { clearInterval(tick); if (results.length) end(); els
 
 function end(){
   clearInterval(tick);
-  const max = results.length * 5, found = results.filter(r => r.got).length;
+  const max = results.length * BLUR.length, found = results.filter(r => r.got).length;
   $('eScore').textContent = `${score} / ${max}`;
   $('eFound').textContent = `${found} rappeur${found > 1 ? 's' : ''} trouvé${found > 1 ? 's' : ''} sur ${results.length}`;
   const r = max ? score / max : 0;
