@@ -327,6 +327,8 @@ const PLAY = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" s
 const PAUSE = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
 
 let all = [], byId = {}, S = null, playing = null, busy = false;
+let HOOKS = {};
+fetch('hooks.json').then(r => r.json()).then(d => HOOKS = d).catch(() => {});
 let opts = {size:16, mode:'top', feat:'1', auto:'1'};
 
 // --- Deezer via JSONP (marche en ouvrant le fichier directement) ---
@@ -390,28 +392,43 @@ async function load(){
   S = null; try { const saved = JSON.parse(localStorage.getItem(KEY())); if (saved && saved.rounds) S = saved; } catch(e){}
   try{
     let list = null;
-    try { const c = JSON.parse(localStorage.getItem('songs-' + A.id)); if (c && Date.now() - c.at < 12 * 3600e3) list = c.list; } catch(e){}
+    try { localStorage.removeItem('songs-' + A.id); const c = JSON.parse(localStorage.getItem('songs2-' + A.id)); if (c && Date.now() - c.at < 12 * 3600e3) list = c.list; } catch(e){}
     if (!list) {
       // 1) le top (contient les featurings) 2) tous les albums, EP et singles (par pages de 100)
       const top = await dz(`/artist/${A.id}/top?limit=100`);
       const albs = [];
       for (;;) { const d = await dz(`/artist/${A.id}/albums?limit=100&index=${albs.length}`); albs.push(...d.data); if (!d.data.length || albs.length >= (d.total || 0)) break; }
       let n = 0;
-      const fromAlbums = await Promise.all(albs.map(a => dz(`/album/${a.id}/tracks?limit=200`)
-        .then(d => d.data.map(t => shape({...t, album:a}, me.name)))
-        .catch(() => [])
+      const got = new Map();
+      const fetchAlb = a => dz(`/album/${a.id}/tracks?limit=200`).then(d => { got.set(a.id, d.data.map(t => shape({...t, album:a}, me.name))); });
+      await Promise.all(albs.map(a => fetchAlb(a).catch(() => {})
         .finally(() => { if (run === loadRun) $('status').textContent = `${me.name} : albums, EP et singles ${++n} / ${albs.length}…`; })));
+      // Deezer bloque parfois quelques requêtes : on redemande les albums manquants, un par un, plus lentement
+      for (let pass = 0; pass < 3 && got.size < albs.length; pass++) {
+        if (run !== loadRun) return;
+        await sleep(2500);
+        for (const a of albs.filter(a => !got.has(a.id))) {
+          if (run !== loadRun) return;
+          $('status').textContent = `${me.name} : encore ${albs.length - got.size} album(s) à récupérer…`;
+          await fetchAlb(a).catch(() => {}); await sleep(400);
+        }
+      }
+      const missing = albs.length - got.size;
+      const fromAlbums = albs.map(a => got.get(a.id) || []);
       const seen = new Set();
       list = [...top.data.map(t => shape(t, me.name)), ...fromAlbums.flat()].filter(t => {
         const k = norm(t.title);
         if (seen.has(k) || !t.preview) return false;
         seen.add(k); return true;
       }).sort((a, b) => b.rank - a.rank);
-      try { localStorage.setItem('songs-' + me.id, JSON.stringify({ at: Date.now(), list })); } catch(e){}
+      // liste incomplète : on ne la garde pas en mémoire, elle sera rechargée la prochaine fois
+      if (missing) list.missing = missing;
+      else try { localStorage.setItem('songs2-' + me.id, JSON.stringify({ at: Date.now(), list })); } catch(e){}
     }
     if (run !== loadRun) return; // l'utilisateur a changé d'artiste entre-temps
     all = list; all.forEach(t => byId[t.id] = t);
-    $('status').textContent = `${all.length} sons de ${A.name} trouvés sur Deezer (albums, EP, singles et featurings) · extraits de 30 s.`;
+    $('status').textContent = `${all.length} sons de ${A.name} trouvés sur Deezer (albums, EP, singles et featurings) · extraits de 30 s.`
+      + (list.missing ? ` ${list.missing} album(s) n'ont pas répondu : reviens sur l'artiste dans quelques minutes pour avoir la liste complète.` : '');
     $('bStart').disabled = false; $('bStart').textContent = 'Lancer le tournoi';
     const covers = [...new Set(all.map(t => t.cover))].slice(0, 12);
     $('mosaic').innerHTML = covers.map(c => `<img src="${esc(c)}" alt="">`).join('');
@@ -585,12 +602,19 @@ async function play(i, retried){
   const t = track(i); if (!t) return;
   if (playing === i && au.getAttribute('src')) { au.paused ? au.play().catch(() => {}) : au.pause(); return; }
   playing = i;
+  // meilleur moment du son (refrain) : extrait Apple ou Deezer + instant de départ, calculés à l'avance (hooks.json)
+  const h = !t.noHook && HOOKS[A.id] && HOOKS[A.id][norm(t.title)];
+  if (h && h[1]) {
+    au.src = h[1] + '#t=' + h[0];
+    try { await au.play(); setIcons(); return; }
+    catch(e){ if (e.name === 'NotAllowedError') { setIcons(); return; } t.noHook = true; if (playing !== i) return; }
+  }
   // les liens d'extraits Deezer expirent au bout d'environ 15 min : on en redemande un neuf si besoin
   if (Date.now() - (t.at || 0) > 10 * 60e3) {
     try { t.preview = shape(await jsonp('/track/' + t.id)).preview; t.at = Date.now(); } catch(_){}
     if (playing !== i) return;
   }
-  au.src = t.preview;
+  au.src = t.preview + (h && !h[1] ? '#t=' + h[0] : '');
   try { await au.play(); }
   catch(e){
     if (!retried && e.name !== 'NotAllowedError') { t.at = 0; playing = null; return play(i, true); }
