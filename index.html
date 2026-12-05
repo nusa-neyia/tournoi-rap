@@ -114,15 +114,16 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 48px}
 /* accueil : un carré par artiste */
 .homehead{margin:8px 0 24px}
 .homehead h1{font-size:clamp(34px,5vw,60px);margin-bottom:10px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:clamp(12px,2vw,24px)}
-.tile{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);text-align:left;transition:transform .22s,border-color .2s,box-shadow .2s}
-.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,20px);--th:clamp(150px,calc((100svh - 500px) / 2),330px)}
+@media(min-width:1000px){.tiles{grid-template-columns:repeat(6,minmax(0,1fr));--th:clamp(200px,calc(100svh - 480px),420px)}}
+.tile{position:relative;height:var(--th);container-type:inline-size;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);text-align:left;transition:transform .22s,border-color .2s,box-shadow .2s}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;transition:transform .4s}
 .tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a091100 45%,#0a0911ee 100%)}
 .tile:hover{border-color:var(--vio2);box-shadow:0 0 0 3px #8b5cf640,0 20px 50px #6d28d944;transform:translateY(-4px)}
 .tile:hover img{transform:scale(1.05)}
 .tile .ini{position:absolute;inset:0;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:900;font-size:90px;color:var(--line2)}
-.tile .nm{position:absolute;left:clamp(14px,2vw,22px);right:14px;bottom:clamp(36px,4vw,48px);z-index:2;font-size:clamp(24px,3.4vw,42px)}
-.tile .ct{position:absolute;left:clamp(14px,2vw,22px);bottom:clamp(12px,1.6vw,18px);z-index:2;font-size:13px;color:#c9c3de}
+.tile .nm{position:absolute;left:clamp(12px,9cqi,22px);right:14px;bottom:clamp(36px,4vw,48px);z-index:2;font-size:clamp(16px,12cqi,38px)}
+.tile .ct{position:absolute;left:clamp(12px,9cqi,22px);bottom:clamp(12px,1.6vw,18px);z-index:2;font-size:13px;color:#c9c3de}
 .tile .badge{position:absolute;top:14px;right:14px;z-index:2;background:var(--vio);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}
 .back{margin-bottom:22px}
 .hr{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
@@ -306,6 +307,9 @@ const ARTISTS = [
   { id:121672292, name:'Werenoi' },
   { id:5542343,   name:'Ninho' },
   { id:162665,    name:'SCH' },
+  { id:14621667,  name:'Koba LaD' },
+  { id:604107,    name:'SDM' },
+  { id:5288900,   name:'Niska' },
 ];
 let A = ARTISTS[0];
 const KEY = () => 'tournoi-' + A.id;
