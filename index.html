@@ -153,14 +153,20 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .status.err{color:#ff8a8a}
 
 /* vainqueur */
-.champ{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:center;margin-top:22px}
-.champ .cv{aspect-ratio:1;border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px var(--vio2),0 0 80px #8b5cf666}
+.champ{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:18px}
+.champ .cv{width:clamp(150px,calc(100svh - 600px),340px);aspect-ratio:1;border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px var(--vio2),0 0 80px #8b5cf666}
 .champ .cv img{width:100%;height:100%;object-fit:cover;display:block}
-.champ h1{font-size:clamp(36px,6vw,72px);margin:10px 0 8px;overflow-wrap:anywhere}
-.podium{margin-top:22px;display:grid;gap:8px}
-.podium div{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-.podium img{width:40px;height:40px;border-radius:8px;object-fit:cover}
-.podium span{width:120px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.champ .info{margin-top:clamp(14px,2.4vh,26px);display:flex;flex-direction:column;align-items:center;width:100%}
+.champ h1{font-size:clamp(30px,4.6vw,58px);margin:8px 0 6px;overflow-wrap:anywhere}
+.champ .go{justify-content:center;margin-top:16px}
+.podium{margin-top:clamp(16px,2.4vh,26px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.2vw,14px);width:min(820px,100%)}
+.podium div{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;min-width:0;text-align:left}
+.podium img{width:56px;height:56px;flex:none;border-radius:10px;object-fit:cover}
+.podium p{margin:0;min-width:0;display:flex;flex-direction:column;gap:3px}
+.podium span{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.podium span em{font-style:normal;text-transform:none;color:var(--vio3);font-weight:900;letter-spacing:.05em}
+.podium b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:720px){.podium{grid-template-columns:1fr;width:min(420px,100%)}}
 h2.disp{font-size:22px;margin:34px 0 14px}
 
 /* tableau */
@@ -177,7 +183,7 @@ h2.disp{font-size:22px;margin:34px 0 14px}
 @media(max-width:720px){
   .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tile .ini{font-size:60px}
-  .setup,.champ{grid-template-columns:1fr}
+  .setup{grid-template-columns:1fr}
   .mosaic{order:-1;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
   .mosaic img{border-radius:6px}
   .score{text-align:left}.segs{justify-content:flex-start}
@@ -276,7 +282,7 @@ h2.disp{font-size:22px;margin:34px 0 14px}
   <section id="sWin" class="hide">
     <div class="champ">
       <div class="cv"><img id="wCover" alt=""></div>
-      <div>
+      <div class="info">
         <div class="lbl">Champion du tournoi</div>
         <h1 class="disp" id="wTitle"></h1>
         <div style="color:var(--mute)" id="wSub"></div>
@@ -552,7 +558,7 @@ function showWin(){
   $('wSub').textContent = [champ.album, champ.feat.length ? 'feat. ' + champ.feat.join(', ') : ''].filter(Boolean).join(' · ');
   const rows = [['Finaliste', last.find(id => id !== champ.id)]];
   if (S.rounds.length > 1) S.rounds[S.rounds.length - 2].filter(id => !last.includes(id)).forEach(id => rows.push(['Demi-finale', id]));
-  $('podium').innerHTML = rows.map(([k, id]) => `<div><span>${k}</span><img src="${esc(byId[id].cover)}" alt=""><b>${esc(byId[id].title)}</b></div>`).join('');
+  $('podium').innerHTML = rows.map(([k, id]) => `<div><img src="${esc(byId[id].cover)}" alt=""><p><span><em>${k === 'Finaliste' ? '2e' : '3e'}</em> · ${k}</span><b>${esc(byId[id].title)}</b></p></div>`).join('');
   $('wBracket').innerHTML = bracketHTML();
 }
 function bracketHTML(){
