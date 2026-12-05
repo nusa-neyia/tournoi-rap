@@ -332,14 +332,13 @@ const pics = {};
 function setPhoto(){ const p = pics[A.id]; if (p) document.documentElement.style.setProperty('--photo', `url("${p.replace(/"/g, '')}")`); }
 function tilesUI(){
   $('tiles').innerHTML = ARTISTS.map(a => {
-    let n = 0, live = false;
-    try { n = (JSON.parse(localStorage.getItem('songs-' + a.id)) || {}).list?.length || 0; } catch(e){}
+    let live = false;
     try { const s = JSON.parse(localStorage.getItem('tournoi-' + a.id)); if (s && s.rounds) { const last = s.rounds[s.rounds.length - 1]; live = !(last.length === 2 && s.picks[s.picks.length - 1].length === 1); } } catch(e){}
     return `<button class="tile" data-t="${a.id}" aria-label="Tournoi ${esc(a.name)}">
       ${pics[a.id] ? `<img src="${esc(pics[a.id])}" alt="">` : `<span class="ini">${esc(a.name[0])}</span>`}
       ${live ? '<span class="badge">Tournoi en cours</span>' : ''}
       <span class="nm disp">${esc(a.name)}</span>
-      <span class="ct">${n ? n + ' sons' : 'Tous ses sons'}</span></button>`;
+      <span class="ct">Tous ses sons</span></button>`;
   }).join('');
 }
 function fetchPics(){
