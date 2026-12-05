@@ -111,6 +111,21 @@ main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 48px}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:var(--vio);border-color:var(--vio2);color:#fff}
 .seg button:disabled{opacity:.3;cursor:default}
+/* accueil : un carré par artiste */
+.homehead{margin:8px 0 24px}
+.homehead h1{font-size:clamp(34px,5vw,60px);margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:clamp(12px,2vw,24px)}
+.tile{position:relative;aspect-ratio:1;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);text-align:left;transition:transform .22s,border-color .2s,box-shadow .2s}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.tile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a091100 45%,#0a0911ee 100%)}
+.tile:hover{border-color:var(--vio2);box-shadow:0 0 0 3px #8b5cf640,0 20px 50px #6d28d944;transform:translateY(-4px)}
+.tile:hover img{transform:scale(1.05)}
+.tile .ini{position:absolute;inset:0;display:grid;place-items:center;font-family:Unbounded,sans-serif;font-weight:900;font-size:90px;color:var(--line2)}
+.tile .nm{position:absolute;left:clamp(14px,2vw,22px);right:14px;bottom:clamp(36px,4vw,48px);z-index:2;font-size:clamp(24px,3.4vw,42px)}
+.tile .ct{position:absolute;left:clamp(14px,2vw,22px);bottom:clamp(12px,1.6vw,18px);z-index:2;font-size:13px;color:#c9c3de}
+.tile .badge{position:absolute;top:14px;right:14px;z-index:2;background:var(--vio);color:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800}
+.back{margin-bottom:22px}
+.logo{cursor:pointer}
 .artists{display:flex;gap:10px;flex-wrap:wrap}
 .artists button{display:flex;align-items:center;gap:10px;padding:5px 18px 5px 5px;min-height:52px;border:1px solid var(--line2);border-radius:999px;background:var(--bg);font-weight:800;color:var(--mute)}
 .artists button:hover{color:var(--ink)}
@@ -147,6 +162,8 @@ h2.disp{font-size:22px;margin:34px 0 14px}
 .modal>.panel{width:min(1120px,100%);max-height:90vh;overflow:auto}
 
 @media(max-width:720px){
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile .ini{font-size:60px}
   .setup,.champ{grid-template-columns:1fr}
   .mosaic{order:-1;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
   .mosaic img{border-radius:6px}
@@ -165,8 +182,9 @@ h2.disp{font-size:22px;margin:34px 0 14px}
 </head>
 <body>
 <header>
-  <div class="logo disp"><i></i>Tournoi</div>
+  <button class="logo disp" id="bLogo" aria-label="Accueil"><i></i>Tournoi</button>
   <div class="nav hide" id="nav">
+    <button class="btn" id="bArtists">Artistes</button>
     <button class="btn" id="bBracket">Tableau</button>
     <button class="btn" id="bReset">Nouveau tournoi</button>
   </div>
@@ -174,7 +192,15 @@ h2.disp{font-size:22px;margin:34px 0 14px}
 
 <main>
   <!-- bandeau artiste (toujours visible) -->
-  <div class="panel banner" id="banner">
+  <section id="sHome">
+    <div class="homehead">
+      <h1 class="disp">Choisis ton artiste</h1>
+      <div class="lbl">Deux sons s'affrontent, tu gardes ton préféré, jusqu'au champion</div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <div class="panel banner hide" id="banner">
     <div class="who">
       <div class="ava"></div>
       <div>
@@ -187,11 +213,10 @@ h2.disp{font-size:22px;margin:34px 0 14px}
   </div>
 
   <!-- ÉCRAN 1 : réglages -->
-  <section id="sSetup">
+  <section id="sSetup" class="hide">
     <div class="setup">
       <div class="panel">
-        <div class="opt"><span class="lbl">Artiste</span>
-          <div class="artists" id="optArtist"></div></div>
+        <button class="btn back" id="bHome">← Artistes</button>
         <div class="opt"><span class="lbl">Nombre de sons</span>
           <div class="seg" id="optSize"><button data-v="8">8</button><button data-v="16" aria-pressed="true">16</button><button data-v="32">32</button><button data-v="64">64</button><button data-v="all" id="allBtn">Tous</button></div></div>
         <div class="opt" id="modeOpt"><span class="lbl">Quels sons</span>
@@ -305,17 +330,30 @@ function shape(t, name = A.name){
 }
 const pics = {};
 function setPhoto(){ const p = pics[A.id]; if (p) document.documentElement.style.setProperty('--photo', `url("${p.replace(/"/g, '')}")`); }
-function artistsUI(){
-  $('optArtist').innerHTML = ARTISTS.map(a => `<button data-a="${a.id}" aria-pressed="${a === A}">${pics['s' + a.id] ? `<img src="${esc(pics['s' + a.id])}" alt="">` : `<span class="ini">${esc(a.name[0])}</span>`}${esc(a.name)}</button>`).join('');
+function tilesUI(){
+  $('tiles').innerHTML = ARTISTS.map(a => {
+    let n = 0, live = false;
+    try { n = (JSON.parse(localStorage.getItem('songs-' + a.id)) || {}).list?.length || 0; } catch(e){}
+    try { const s = JSON.parse(localStorage.getItem('tournoi-' + a.id)); if (s && s.rounds) { const last = s.rounds[s.rounds.length - 1]; live = !(last.length === 2 && s.picks[s.picks.length - 1].length === 1); } } catch(e){}
+    return `<button class="tile" data-t="${a.id}" aria-label="Tournoi ${esc(a.name)}">
+      ${pics[a.id] ? `<img src="${esc(pics[a.id])}" alt="">` : `<span class="ini">${esc(a.name[0])}</span>`}
+      ${live ? '<span class="badge">Tournoi en cours</span>' : ''}
+      <span class="nm disp">${esc(a.name)}</span>
+      <span class="ct">${n ? n + ' sons' : 'Tous ses sons'}</span></button>`;
+  }).join('');
 }
+function fetchPics(){
+  ARTISTS.forEach(a => { if (!pics[a.id]) jsonp('/artist/' + a.id).then(d => {
+    pics[a.id] = d.picture_xl; pics['s' + a.id] = d.picture_medium; if (a === A) setPhoto();
+    const ini = document.querySelector(`[data-t="${a.id}"] .ini`);
+    if (ini && d.picture_xl) { const im = new Image(); im.alt = ''; im.src = d.picture_xl; ini.replaceWith(im); }
+  }).catch(() => {}); });
+}
+function home(){ stop(); loadRun++; tilesUI(); screen('sHome'); }
 let loadRun = 0;
 async function load(){
   const run = ++loadRun, me = A;
-  ARTISTS.forEach(a => { if (!pics[a.id]) jsonp('/artist/' + a.id).then(d => {
-    pics[a.id] = d.picture_xl; pics['s' + a.id] = d.picture_medium; if (a === A) setPhoto();
-    const ini = document.querySelector(`[data-a="${a.id}"] .ini`);
-    if (ini && d.picture_medium) { const im = new Image(); im.alt = ''; im.src = d.picture_medium; ini.replaceWith(im); }
-  }).catch(() => {}); });
+  fetchPics();
   all = []; $('artName').textContent = A.name; setPhoto();
   $('bStart').disabled = true; $('bStart').textContent = 'Chargement…';
   $('bResume').classList.add('hide'); $('mosaic').innerHTML = '';
@@ -360,13 +398,12 @@ async function load(){
     $('bRetry').onclick = () => load();
   }
 }
-$('optArtist').addEventListener('click', e => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  const a = ARTISTS.find(x => x.id === +b.dataset.a); if (!a || a === A) return;
-  A = a; try { localStorage.setItem('tournoi-artist', A.id); } catch(e){}
-  document.querySelectorAll('[data-a]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  stop(); load();
+$('tiles').addEventListener('click', e => {
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  A = ARTISTS.find(x => x.id === +b.dataset.t) || A;
+  stop(); screen('sSetup'); load();
 });
+$('bHome').onclick = home; $('bLogo').onclick = home; $('bArtists').onclick = home;
 function pool(){ return opts.feat === '1' ? all : all.filter(t => !t.feat.length); }
 function refreshSizes(){
   const n = pool().length, bs = [...document.querySelectorAll('#optSize button')];
@@ -439,8 +476,9 @@ function save(){ try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch(e
 
 // --- affichage ---
 function screen(id){
-  ['sSetup','sDuel','sWin'].forEach(s => $(s).classList.toggle('hide', s !== id));
-  $('nav').classList.toggle('hide', id === 'sSetup');
+  ['sHome','sSetup','sDuel','sWin'].forEach(s => $(s).classList.toggle('hide', s !== id));
+  $('nav').classList.toggle('hide', id === 'sSetup' || id === 'sHome');
+  $('banner').classList.toggle('hide', id === 'sHome');
   document.body.classList.toggle('ingame', id === 'sDuel');
   if (id === 'sSetup') { $('modeLbl').textContent = 'Choisis tes réglages'; $('score').innerHTML = ''; }
 }
@@ -569,9 +607,7 @@ document.addEventListener('pointerdown', () => {
   if (!au.getAttribute('src')) { au.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='; au.play().catch(() => {}); }
 }, { once:true, capture:true });
 
-try { const id = +localStorage.getItem('tournoi-artist'); A = ARTISTS.find(a => a.id === id) || A; } catch(e){}
-artistsUI();
-load();
+tilesUI(); fetchPics();
 }
 </script>
 </body>
