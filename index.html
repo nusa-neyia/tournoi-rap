@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tournoi rap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0911;--panel:#13111b;--panel2:#1c1928;--line:#272336;--line2:#342e4a;
+  --ink:#eeebf7;--mute:#8d87a6;--dim:#5d5873;
+  --vio:#6d28d9;--vio2:#8b5cf6;--vio3:#a78bfa;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:clip;
+  background:radial-gradient(900px 500px at 50% -10%,#2a1a5a55,transparent 70%),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--vio2);outline-offset:3px}
+.disp{font-family:Unbounded,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;line-height:1;letter-spacing:-.01em}
+.lbl{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.hide{display:none!important}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px max(3vw,16px);border-bottom:1px solid #1f1b33}
+.logo{font-size:20px;display:flex;align-items:center;gap:10px}
+.logo i{width:12px;height:22px;background:var(--vio2);clip-path:polygon(0 0,100% 50%,0 100%);display:block}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line2);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--vio3);background:var(--panel)}
+.btn:hover{border-color:var(--vio2);color:var(--ink)}
+.btn.main{background:linear-gradient(180deg,#7c3aed,#5b21b6);border-color:#7c3aed;color:#fff;font-size:15px;padding:16px 34px;box-shadow:0 10px 30px #6d28d955}
+.btn.main:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 48px}
+
+/* panneaux avec liseré violet en bas, comme la capture */
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,28px)}
+.panel::after{content:"";position:absolute;left:28%;right:4%;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--vio2),var(--vio))}
+
+/* bandeau artiste */
+.banner{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;overflow:hidden;padding:18px 22px}
+.banner::before{content:"";position:absolute;inset:0;background:var(--photo) 22% 30%/cover no-repeat;opacity:.18;mask-image:linear-gradient(90deg,#000 0,#000 25%,transparent 55%);-webkit-mask-image:linear-gradient(90deg,#000 0,#000 25%,transparent 55%);pointer-events:none}
+.who{display:flex;align-items:center;gap:18px;position:relative}
+.ava{width:84px;height:84px;border-radius:14px;border:1px solid var(--line2);background:var(--panel2) var(--photo) center/cover;flex:none}
+.who .a{font-size:clamp(20px,2.6vw,30px);color:#6b6585}
+.who .b{font-size:clamp(24px,3.2vw,36px);margin:2px 0 8px}
+.score{text-align:right;position:relative;flex:1 1 260px}
+.score .big{font-size:clamp(26px,3.4vw,40px);color:var(--vio3)}
+.segs{display:flex;gap:6px;justify-content:flex-end;margin:10px 0 6px}
+.segs div{flex:0 1 90px;text-align:center}
+.segs i{display:block;height:6px;border-radius:6px;background:#221f30;margin-bottom:5px}
+.segs .on i{background:var(--vio2)}
+.segs .now i{background:linear-gradient(90deg,var(--vio2) var(--p),#221f30 var(--p))}
+.segs span{font-size:11px;font-weight:800;color:var(--dim)}
+.segs .on span,.segs .now span{color:var(--vio3)}
+.score .c{color:var(--vio3);font-weight:500}
+
+/* duel : deux carrés + VS */
+/* les carrés prennent la place dispo sans jamais dépasser l'écran */
+.arena{--sq:clamp(200px,calc(100svh - 390px),520px);display:grid;grid-template-columns:minmax(0,var(--sq)) auto minmax(0,var(--sq));justify-content:center;align-items:center;gap:clamp(10px,2.4vw,30px);margin-top:18px}
+.ingame main{padding-top:14px;padding-bottom:20px}
+.ingame header{padding-block:10px}
+.ingame .banner{padding:10px 18px}
+.ingame .ava{width:52px;height:52px;border-radius:10px}
+.ingame .who .a{display:none}
+.ingame .who .b{font-size:24px;margin:0 0 4px}
+.ingame .score .big{font-size:24px}
+.ingame .segs{margin:6px 0 2px}
+.ingame .ask{margin-top:14px;padding-block:12px}
+.vs{font-size:clamp(28px,5vw,64px);color:transparent;-webkit-text-stroke:2px var(--vio2);text-shadow:0 0 30px #8b5cf666}
+.sq{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;
+  transition:transform .22s,border-color .2s,box-shadow .2s,opacity .25s;outline-offset:4px}
+.sq img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.sq::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a091100 40%,#0a0911e6 100%)}
+.sq:hover{border-color:var(--vio2);box-shadow:0 0 0 3px #8b5cf640,0 20px 50px #6d28d944;transform:translateY(-3px)}
+.sq:hover img{transform:scale(1.04)}
+.sq .pickhint{position:absolute;top:14px;left:14px;z-index:2;background:#0a0911cc;border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-size:11px;letter-spacing:.2em;font-weight:800;color:var(--vio3);opacity:0;transition:opacity .2s}
+.sq:hover .pickhint,.sq:focus-visible .pickhint{opacity:1}
+.sq .seed{position:absolute;top:14px;right:14px;z-index:2;font-size:12px;font-weight:800;color:var(--ink);background:#0a0911b3;border-radius:999px;padding:4px 10px}
+.sq .info{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:clamp(12px,2vw,22px);padding-right:clamp(70px,9vw,104px)}
+.sq .t{font-size:clamp(15px,2.4vw,28px);line-height:1.08;overflow-wrap:anywhere}
+.sq .s{font-size:clamp(12px,1.4vw,14px);color:#c9c3de;margin-top:6px}
+.play{position:absolute;right:clamp(10px,1.8vw,20px);bottom:clamp(14px,2vw,24px);z-index:3;width:clamp(48px,6.4vw,68px);height:clamp(48px,6.4vw,68px);border-radius:50%;
+  background:var(--vio);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px #6d28d977}
+.play:hover{background:var(--vio2)}
+.play svg{width:42%;height:42%}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff14;z-index:3}
+.pbar i{display:block;height:100%;width:0;background:var(--vio2)}
+.eq{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:2;display:flex;gap:8px;align-items:center;height:56px;padding:14px 18px;border-radius:16px;background:#0a0911b3;opacity:0;transition:opacity .2s}
+.eq b{width:9px;height:100%;border-radius:3px;background:var(--vio2);animation:eq .9s ease-in-out infinite;transform-origin:center}
+.eq b:nth-child(2){animation-delay:-.2s}.eq b:nth-child(3){animation-delay:-.45s}.eq b:nth-child(4){animation-delay:-.1s}.eq b:nth-child(5){animation-delay:-.6s}
+@keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.sq.playing{border-color:var(--vio2)}
+.sq.playing .eq{opacity:1}
+.sq.win{transform:scale(1.04);border-color:var(--vio3);box-shadow:0 0 0 4px var(--vio2),0 0 60px #8b5cf688}
+.sq.lose{opacity:.2;transform:scale(.94)}
+.under{display:flex;gap:14px;justify-content:center;margin-top:10px;font-size:13px}
+.under a{color:var(--mute);text-decoration:none;border-bottom:1px solid var(--line2)}
+.under a:hover{color:var(--vio3)}
+
+.ask{margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ask .k{font-size:12px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
+
+/* réglages */
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:22px}
+.opt+.opt{margin-top:20px}
+.opt .lbl{display:block;margin-bottom:10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:1px solid var(--line2);border-radius:12px;padding:10px 16px;min-height:44px;background:var(--bg);font-weight:700;color:var(--mute)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--vio);border-color:var(--vio2);color:#fff}
+.seg button:disabled{opacity:.3;cursor:default}
+.artists{display:flex;gap:10px;flex-wrap:wrap}
+.artists button{display:flex;align-items:center;gap:10px;padding:5px 18px 5px 5px;min-height:52px;border:1px solid var(--line2);border-radius:999px;background:var(--bg);font-weight:800;color:var(--mute)}
+.artists button:hover{color:var(--ink)}
+.artists img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:var(--panel2)}
+.artists .ini{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-family:Unbounded,sans-serif;font-weight:900;color:var(--vio3)}
+.artists button[aria-pressed=true]{background:var(--vio);border-color:var(--vio2);color:#fff}
+.artists button:disabled{opacity:.5;cursor:default}
+.mosaic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-content:center}
+.mosaic img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.go{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px}
+.status{font-size:14px;color:var(--mute);margin-top:14px}
+.status.err{color:#ff8a8a}
+
+/* vainqueur */
+.champ{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:center;margin-top:22px}
+.champ .cv{aspect-ratio:1;border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px var(--vio2),0 0 80px #8b5cf666}
+.champ .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.champ h1{font-size:clamp(36px,6vw,72px);margin:10px 0 8px;overflow-wrap:anywhere}
+.podium{margin-top:22px;display:grid;gap:8px}
+.podium div{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.podium img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+.podium span{width:120px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+h2.disp{font-size:22px;margin:34px 0 14px}
+
+/* tableau */
+.bracket{display:flex;gap:16px;overflow-x:auto;padding-bottom:12px}
+.col{flex:0 0 200px;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.col h3{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);margin:0 0 4px;font-weight:700}
+.m{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.m div{padding:6px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}
+.m div+div{border-top:1px solid var(--line)}
+.m div.w{color:var(--ink);font-weight:800;background:#6d28d922}
+.modal{position:fixed;inset:0;background:#05040acc;backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px;z-index:9}
+.modal>.panel{width:min(1120px,100%);max-height:90vh;overflow:auto}
+
+@media(max-width:720px){
+  .setup,.champ{grid-template-columns:1fr}
+  .mosaic{order:-1;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+  .mosaic img{border-radius:6px}
+  .score{text-align:left}.segs{justify-content:flex-start}
+  .ava{width:60px;height:60px}
+  .arena{gap:8px;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+  .vs{-webkit-text-stroke:1.5px var(--vio2)}
+  .sq{border-radius:14px}
+  .sq .info{padding:10px;padding-right:10px;padding-bottom:62px}
+  .sq .s{display:none}
+  .sq .pickhint{display:none}
+  .under{flex-direction:column;align-items:center;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo disp"><i></i>Tournoi</div>
+  <div class="nav hide" id="nav">
+    <button class="btn" id="bBracket">Tableau</button>
+    <button class="btn" id="bReset">Nouveau tournoi</button>
+  </div>
+</header>
+
+<main>
+  <!-- bandeau artiste (toujours visible) -->
+  <div class="panel banner" id="banner">
+    <div class="who">
+      <div class="ava"></div>
+      <div>
+        <div class="disp a">Tournoi</div>
+        <div class="disp b" id="artName">…</div>
+        <div class="lbl" id="modeLbl">Choisis tes réglages</div>
+      </div>
+    </div>
+    <div class="score" id="score"></div>
+  </div>
+
+  <!-- ÉCRAN 1 : réglages -->
+  <section id="sSetup">
+    <div class="setup">
+      <div class="panel">
+        <div class="opt"><span class="lbl">Artiste</span>
+          <div class="artists" id="optArtist"></div></div>
+        <div class="opt"><span class="lbl">Nombre de sons</span>
+          <div class="seg" id="optSize"><button data-v="8">8</button><button data-v="16" aria-pressed="true">16</button><button data-v="32">32</button><button data-v="64">64</button><button data-v="all" id="allBtn">Tous</button></div></div>
+        <div class="opt" id="modeOpt"><span class="lbl">Quels sons</span>
+          <div class="seg" id="optMode"><button data-v="top" aria-pressed="true">Les plus écoutés</button><button data-v="random">Tirage au sort</button></div></div>
+        <div class="opt"><span class="lbl">Featurings</span>
+          <div class="seg" id="optFeat"><button data-v="1" aria-pressed="true">Inclus</button><button data-v="0">Solo seulement</button></div></div>
+        <div class="opt"><span class="lbl">Lecture</span>
+          <div class="seg" id="optAuto"><button data-v="1" aria-pressed="true">Auto : enchaîne les 2</button><button data-v="0">Manuelle</button></div></div>
+        <div class="go">
+          <button class="btn main" id="bStart" disabled>Chargement…</button>
+          <button class="btn hide" id="bResume">Reprendre</button>
+        </div>
+        <div class="status" id="status">Connexion à Deezer…</div>
+      </div>
+      <div class="mosaic" id="mosaic"></div>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 2 : duel -->
+  <section id="sDuel" class="hide">
+    <div class="arena">
+      <div><div class="sq" id="c0" role="button" tabindex="0"></div><div class="under" id="u0"></div></div>
+      <div class="vs disp">VS</div>
+      <div><div class="sq" id="c1" role="button" tabindex="0"></div><div class="under" id="u1"></div></div>
+    </div>
+    <div class="panel ask">
+      <div>
+        <div class="lbl">Quel son tu préfères ?</div>
+        <div class="k">Clique sur le carré du son gagnant · ← / → au clavier · 1 / 2 pour écouter · Espace pause</div>
+      </div>
+      <button class="btn" id="bUndo">↩ Annuler</button>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 3 : vainqueur -->
+  <section id="sWin" class="hide">
+    <div class="champ">
+      <div class="cv"><img id="wCover" alt=""></div>
+      <div>
+        <div class="lbl">Champion du tournoi</div>
+        <h1 class="disp" id="wTitle"></h1>
+        <div style="color:var(--mute)" id="wSub"></div>
+        <div class="go">
+          <button class="btn" id="wPlay">▶ Réécouter</button>
+          <button class="btn" id="bUndo2">↩ Revenir sur la finale</button>
+          <button class="btn main" id="bAgain">Rejouer</button>
+        </div>
+        <div class="podium" id="podium"></div>
+      </div>
+    </div>
+    <h2 class="disp">Le tableau complet</h2>
+    <div class="bracket" id="wBracket"></div>
+  </section>
+</main>
+
+<div class="modal hide" id="modal"><div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><span class="disp" style="font-size:22px">Tableau</span><button class="btn" id="bClose">Fermer</button></div>
+  <div class="bracket" id="mBracket"></div>
+</div></div>
+
+<audio id="au" preload="none"></audio>
+
+<script>
+{
+// Artistes proposés (id Deezer). Pour en ajouter un : une ligne de plus ici.
+const ARTISTS = [
+  { id:121672292, name:'Werenoi' },
+  { id:5542343,   name:'Ninho' },
+  { id:162665,    name:'SCH' },
+];
+let A = ARTISTS[0];
+const KEY = () => 'tournoi-' + A.id;
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const au = $('au');
+const PLAY = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" d="M7 4.5v15l12-7.5z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+
+let all = [], byId = {}, S = null, playing = null, busy = false;
+let opts = {size:16, mode:'top', feat:'1', auto:'1'};
+
+// --- Deezer via JSONP (marche en ouvrant le fichier directement) ---
+function jsonp(path){
+  return new Promise((res, rej) => {
+    const cb = 'dz' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    const t = setTimeout(() => { cleanup(); rej(new Error('timeout')); }, 12000);
+    function cleanup(){ clearTimeout(t); delete window[cb]; s.remove(); }
+    window[cb] = d => { cleanup(); d && d.error ? rej(d.error) : res(d); };
+    s.onerror = () => { cleanup(); rej(new Error('réseau')); };
+    s.src = 'https://api.deezer.com' + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+// Deezer limite à ~50 requêtes / 5 s : on espace les appels et on réessaie si besoin
+let nextSlot = 0;
+async function dz(path, tries = 4){
+  const slot = Math.max(Date.now(), nextSlot + 150); nextSlot = slot;
+  if (slot > Date.now()) await sleep(slot - Date.now());
+  try { return await jsonp(path); }
+  catch(e){ if (tries > 1) { await sleep(1500); return dz(path, tries - 1); } throw e; }
+}
+const norm = t => t.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/\s+/g, ' ').trim();
+function shape(t, name = A.name){
+  const contrib = (t.contributors || []).map(c => c.name);
+  const others = contrib.filter(n => n !== name);
+  if (!contrib.length && t.artist && t.artist.name !== name) others.push(t.artist.name);
+  return { id:t.id, title:t.title, album:t.album?.title || '', cover:t.album?.cover_xl || t.album?.cover_big || '',
+    preview:t.preview, link:t.link, rank:t.rank, feat:others, at:Date.now() };
+}
+const pics = {};
+function setPhoto(){ const p = pics[A.id]; if (p) document.documentElement.style.setProperty('--photo', `url("${p.replace(/"/g, '')}")`); }
+function artistsUI(){
+  $('optArtist').innerHTML = ARTISTS.map(a => `<button data-a="${a.id}" aria-pressed="${a === A}">${pics['s' + a.id] ? `<img src="${esc(pics['s' + a.id])}" alt="">` : `<span class="ini">${esc(a.name[0])}</span>`}${esc(a.name)}</button>`).join('');
+}
+let loadRun = 0;
+async function load(){
+  const run = ++loadRun, me = A;
+  ARTISTS.forEach(a => { if (!pics[a.id]) jsonp('/artist/' + a.id).then(d => {
+    pics[a.id] = d.picture_xl; pics['s' + a.id] = d.picture_medium; if (a === A) setPhoto();
+    const ini = document.querySelector(`[data-a="${a.id}"] .ini`);
+    if (ini && d.picture_medium) { const im = new Image(); im.alt = ''; im.src = d.picture_medium; ini.replaceWith(im); }
+  }).catch(() => {}); });
+  all = []; $('artName').textContent = A.name; setPhoto();
+  $('bStart').disabled = true; $('bStart').textContent = 'Chargement…';
+  $('bResume').classList.add('hide'); $('mosaic').innerHTML = '';
+  $('status').classList.remove('err'); $('status').textContent = `Connexion à Deezer pour ${A.name}…`;
+  S = null; try { const saved = JSON.parse(localStorage.getItem(KEY())); if (saved && saved.rounds) S = saved; } catch(e){}
+  try{
+    let list = null;
+    try { const c = JSON.parse(localStorage.getItem('songs-' + A.id)); if (c && Date.now() - c.at < 12 * 3600e3) list = c.list; } catch(e){}
+    if (!list) {
+      // 1) le top (contient les featurings) 2) tous les albums, EP et singles (par pages de 100)
+      const top = await dz(`/artist/${A.id}/top?limit=100`);
+      const albs = [];
+      for (;;) { const d = await dz(`/artist/${A.id}/albums?limit=100&index=${albs.length}`); albs.push(...d.data); if (!d.data.length || albs.length >= (d.total || 0)) break; }
+      let n = 0;
+      const fromAlbums = await Promise.all(albs.map(a => dz(`/album/${a.id}/tracks?limit=200`)
+        .then(d => d.data.map(t => shape({...t, album:a}, me.name)))
+        .catch(() => [])
+        .finally(() => { if (run === loadRun) $('status').textContent = `${me.name} : albums, EP et singles ${++n} / ${albs.length}…`; })));
+      const seen = new Set();
+      list = [...top.data.map(t => shape(t, me.name)), ...fromAlbums.flat()].filter(t => {
+        const k = norm(t.title);
+        if (seen.has(k) || !t.preview) return false;
+        seen.add(k); return true;
+      }).sort((a, b) => b.rank - a.rank);
+      try { localStorage.setItem('songs-' + me.id, JSON.stringify({ at: Date.now(), list })); } catch(e){}
+    }
+    if (run !== loadRun) return; // l'utilisateur a changé d'artiste entre-temps
+    all = list; all.forEach(t => byId[t.id] = t);
+    $('status').textContent = `${all.length} sons de ${A.name} trouvés sur Deezer (albums, EP, singles et featurings) · extraits de 30 s.`;
+    $('bStart').disabled = false; $('bStart').textContent = 'Lancer le tournoi';
+    const covers = [...new Set(all.map(t => t.cover))].slice(0, 12);
+    $('mosaic').innerHTML = covers.map(c => `<img src="${esc(c)}" alt="">`).join('');
+    refreshSizes();
+    if (S) {
+      for (const id of S.ids) if (!byId[id]) { try { byId[id] = shape(await dz('/track/' + id)); } catch(e){} }
+      if (run === loadRun) $('bResume').classList.remove('hide');
+    }
+  }catch(e){
+    if (run !== loadRun) return;
+    $('status').innerHTML = `Deezer ne répond pas pour l'instant (souvent un blocage temporaire de quelques minutes). <button class="btn" id="bRetry" style="margin-top:10px">Réessayer</button>`;
+    $('status').classList.add('err');
+    $('bRetry').onclick = () => load();
+  }
+}
+$('optArtist').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = ARTISTS.find(x => x.id === +b.dataset.a); if (!a || a === A) return;
+  A = a; try { localStorage.setItem('tournoi-artist', A.id); } catch(e){}
+  document.querySelectorAll('[data-a]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  stop(); load();
+});
+function pool(){ return opts.feat === '1' ? all : all.filter(t => !t.feat.length); }
+function refreshSizes(){
+  const n = pool().length, bs = [...document.querySelectorAll('#optSize button')];
+  bs.forEach(b => b.disabled = b.dataset.v !== 'all' && +b.dataset.v > n);
+  $('allBtn').textContent = `Tous (${n})`;
+  const sel = bs.find(b => b.getAttribute('aria-pressed') === 'true');
+  if (sel && sel.disabled) { const ok = bs.filter(b => !b.disabled).pop(); bs.forEach(b => b.setAttribute('aria-pressed', b === ok)); if (ok) opts.size = ok.dataset.v === 'all' ? 'all' : +ok.dataset.v; }
+  $('modeOpt').classList.toggle('hide', opts.size === 'all');
+}
+
+for (const [id, key] of [['optSize','size'],['optMode','mode'],['optFeat','feat'],['optAuto','auto']]) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    opts[key] = key === 'size' && b.dataset.v !== 'all' ? +b.dataset.v : b.dataset.v;
+    if (key === 'feat') refreshSizes();
+    $('modeOpt').classList.toggle('hide', opts.size === 'all');
+  });
+}
+
+// --- tournoi ---
+function seedOrder(n){ let s = [1]; while (s.length < n) { const m = s.length * 2 + 1; s = s.flatMap(x => [x, m - x]); } return s; }
+function start(){
+  let p = pool().slice();
+  const mode = opts.size === 'all' ? 'all' : opts.mode; // « Tous » = tous les sons mélangés, sans classement
+  if (mode !== 'top') { for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } }
+  else p.sort((a, b) => b.rank - a.rank);
+  const n = opts.size === 'all' ? p.length : opts.size;
+  const chosen = p.slice(0, n);
+  const seeds = {}; chosen.forEach((t, i) => seeds[t.id] = i + 1);
+  let P = 2; while (P < n) P *= 2;
+  // si n n'est pas une puissance de 2, les mieux classés sont exemptés du 1er tour (null = exempt)
+  S = { ids: chosen.map(t => t.id), seeds, rounds: [seedOrder(P).map(s => s <= n ? chosen[s - 1].id : null)], picks: [[]], auto: opts.auto, mode };
+  advance(); save(); show();
+}
+const roundName = n => ({2:'Finale',4:'Demi-finales',8:'Quarts de finale',16:'Huitièmes',32:'Seizièmes',64:'32es de finale',128:'64es de finale',256:'128es de finale'}[n] || `Tour de ${n}`);
+const roundShort = n => ({2:'Finale',4:'1/2',8:'1/4',16:'1/8',32:'1/16',64:'1/32',128:'1/64',256:'1/128'}[n]);
+function cur(){ const r = S.picks.length - 1; return { r, m: S.picks[r].length, round: S.rounds[r] }; }
+function done(){ const { r, round } = cur(); return round.length === 2 && S.picks[r].length === 1; }
+const isBye = (r, m) => S.rounds[r][2 * m] === null || S.rounds[r][2 * m + 1] === null;
+const realPlayed = () => S.picks.reduce((a, p, r) => a + p.filter((_, m) => !isBye(r, m)).length, 0);
+function advance(){ // passe les exemptions et ouvre le tour suivant quand il le faut
+  for (;;) {
+    const { r, m, round } = cur();
+    if (m === round.length / 2) { if (round.length === 2) return; S.rounds.push(S.picks[r].slice()); S.picks.push([]); continue; }
+    if (!isBye(r, m)) return;
+    S.picks[r].push(round[2 * m] ?? round[2 * m + 1]);
+  }
+}
+function choose(side){
+  if (busy || !S || done()) return;
+  const { r, m, round } = cur();
+  const w = round[m * 2 + side];
+  busy = true; stop();
+  $('c' + side).classList.add('win'); $('c' + (1 - side)).classList.add('lose');
+  setTimeout(() => { S.picks[r].push(w); advance(); busy = false; save(); show(true); }, 450);
+}
+function undo(){
+  if (!S || !realPlayed()) return;
+  for (;;) {
+    let r = S.picks.length - 1;
+    if (!S.picks[r].length) { S.picks.pop(); S.rounds.pop(); r--; }
+    const m = S.picks[r].length - 1;
+    S.picks[r].pop();
+    if (!isBye(r, m)) break;
+  }
+  stop(); save(); show();
+}
+function save(){ try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch(e){} }
+
+// --- affichage ---
+function screen(id){
+  ['sSetup','sDuel','sWin'].forEach(s => $(s).classList.toggle('hide', s !== id));
+  $('nav').classList.toggle('hide', id === 'sSetup');
+  document.body.classList.toggle('ingame', id === 'sDuel');
+  if (id === 'sSetup') { $('modeLbl').textContent = 'Choisis tes réglages'; $('score').innerHTML = ''; }
+}
+function banner(){
+  const n = S.ids.length;
+  $('modeLbl').textContent = S.mode === 'all' ? `Tous les sons · ${n}` : `${S.mode === 'top' ? 'Les plus écoutés' : 'Tirage au sort'} · ${n} sons`;
+  const sizes = []; for (let k = S.rounds[0].length; k >= 2; k /= 2) sizes.push(k);
+  const { r, m, round } = cur(), fin = done();
+  const real = []; for (let i = 0; i < round.length / 2; i++) if (!isBye(r, i)) real.push(i);
+  const idx = real.indexOf(m);
+  $('score').innerHTML = `<div class="disp big">${fin ? 'Terminé' : esc(roundName(round.length))}</div>
+    <div class="segs">${sizes.map((k, i) => {
+      const cls = fin || i < r ? 'on' : i === r ? 'now' : '';
+      const p = i === r ? (idx / real.length * 100) : 0;
+      return `<div class="${cls}" style="--p:${p}%"><i></i><span>${roundShort(k)}</span></div>`; }).join('')}</div>
+    <div class="c">${fin ? `${n - 1} duels joués` : `Duel ${idx + 1} / ${real.length} · ${realPlayed()} / ${n - 1} au total`}</div>`;
+}
+function sqHTML(t, i){
+  const sub = [t.album, t.feat.length ? 'feat. ' + t.feat.join(', ') : ''].filter(Boolean).map(esc).join(' · ');
+  return `<img src="${esc(t.cover)}" alt="">
+    <span class="pickhint">Choisir</span>
+    ${S.mode === 'top' ? `<span class="seed">#${S.seeds[t.id]}</span>` : ''}
+    <div class="eq"><b></b><b></b><b></b><b></b><b></b></div>
+    <div class="info"><div class="t disp">${esc(t.title)}</div><div class="s">${sub}</div></div>
+    <button class="play" data-p="${i}" aria-label="Écouter ${esc(t.title)}">${PLAY}</button>
+    <div class="pbar"><i></i></div>`;
+}
+function show(autoplay){
+  banner();
+  if (done()) return showWin();
+  screen('sDuel');
+  const { m, round } = cur();
+  [0, 1].forEach(i => {
+    const t = byId[round[m * 2 + i]], c = $('c' + i);
+    c.className = 'sq'; c.innerHTML = sqHTML(t, i);
+    c.setAttribute('aria-label', 'Choisir ' + t.title);
+    $('u' + i).innerHTML = `<a href="${esc(t.link)}" target="_blank" rel="noopener">Son complet sur Deezer</a><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(A.name + ' ' + t.title)}" target="_blank" rel="noopener">YouTube</a>`;
+  });
+  $('bUndo').disabled = !realPlayed();
+  if (autoplay && S.auto === '1') play(0);
+}
+function showWin(){
+  screen('sWin'); banner();
+  const champ = byId[S.picks[S.picks.length - 1][0]];
+  const last = S.rounds[S.rounds.length - 1];
+  $('wCover').src = champ.cover;
+  $('wTitle').textContent = champ.title;
+  $('wSub').textContent = [champ.album, champ.feat.length ? 'feat. ' + champ.feat.join(', ') : ''].filter(Boolean).join(' · ');
+  const rows = [['Finaliste', last.find(id => id !== champ.id)]];
+  if (S.rounds.length > 1) S.rounds[S.rounds.length - 2].filter(id => !last.includes(id)).forEach(id => rows.push(['Demi-finale', id]));
+  $('podium').innerHTML = rows.map(([k, id]) => `<div><span>${k}</span><img src="${esc(byId[id].cover)}" alt=""><b>${esc(byId[id].title)}</b></div>`).join('');
+  $('wBracket').innerHTML = bracketHTML();
+}
+function bracketHTML(){
+  return S.rounds.map((round, r) => {
+    const ms = [];
+    for (let m = 0; m < round.length / 2; m++) {
+      if (isBye(r, m)) continue;
+      const w = S.picks[r]?.[m];
+      ms.push(`<div class="m">${[0, 1].map(i => { const id = round[m * 2 + i]; return `<div class="${w === id ? 'w' : ''}">${esc(byId[id]?.title || '?')}</div>`; }).join('')}</div>`);
+    }
+    return `<div class="col"><h3>${roundName(round.length)}</h3>${ms.join('')}</div>`;
+  }).join('');
+}
+
+// --- audio ---
+function track(i){ if (i === 'w') return byId[S.picks[S.picks.length - 1][0]]; const { m, round } = cur(); return byId[round[m * 2 + i]]; }
+function setIcons(){
+  const on = !au.paused;
+  document.querySelectorAll('.play').forEach(b => b.innerHTML = (+b.dataset.p === playing && on) ? PAUSE : PLAY);
+  [0, 1].forEach(i => $('c' + i).classList.toggle('playing', playing === i && on));
+  $('wPlay').textContent = playing === 'w' && on ? '❚❚ Pause' : '▶ Réécouter';
+}
+async function play(i, retried){
+  const t = track(i); if (!t) return;
+  if (playing === i && au.getAttribute('src')) { au.paused ? au.play().catch(() => {}) : au.pause(); return; }
+  playing = i;
+  // les liens d'extraits Deezer expirent au bout d'environ 15 min : on en redemande un neuf si besoin
+  if (Date.now() - (t.at || 0) > 10 * 60e3) {
+    try { t.preview = shape(await jsonp('/track/' + t.id)).preview; t.at = Date.now(); } catch(_){}
+    if (playing !== i) return;
+  }
+  au.src = t.preview;
+  try { await au.play(); }
+  catch(e){
+    if (!retried && e.name !== 'NotAllowedError') { t.at = 0; playing = null; return play(i, true); }
+  }
+  setIcons();
+}
+function stop(){ au.pause(); au.removeAttribute('src'); au.load(); playing = null; setIcons(); document.querySelectorAll('.pbar i').forEach(b => b.style.width = 0); }
+au.addEventListener('play', setIcons);
+au.addEventListener('pause', setIcons);
+au.addEventListener('timeupdate', () => {
+  if (typeof playing !== 'number') return;
+  const b = document.querySelector(`#c${playing} .pbar i`);
+  if (b && au.duration) b.style.width = (au.currentTime / au.duration * 100) + '%';
+});
+au.addEventListener('ended', () => { if (playing === 0 && S.auto === '1') play(1); else setIcons(); });
+
+// --- événements ---
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-p]'); if (p) { e.stopPropagation(); return play(p.dataset.p === 'w' ? 'w' : +p.dataset.p); }
+  const sq = e.target.closest('.sq'); if (sq) return choose(+sq.id.slice(1));
+});
+document.addEventListener('keydown', e => {
+  if ($('sDuel').classList.contains('hide') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.classList?.contains('sq') && e.key === 'Enter') return choose(+e.target.id.slice(1));
+  if (e.key === 'ArrowLeft') choose(0);
+  else if (e.key === 'ArrowRight') choose(1);
+  else if (e.key === '1' || e.key === '2') play(+e.key - 1);
+  else if (e.key === ' ') { e.preventDefault(); if (playing !== null) au.paused ? au.play() : au.pause(); else play(0); }
+});
+$('bStart').onclick = () => { start(); if (S.auto === '1') play(0); };
+$('bResume').onclick = () => show();
+$('bUndo').onclick = undo;
+$('bUndo2').onclick = () => { stop(); undo(); };
+$('wPlay').onclick = () => play('w');
+const reset = () => { stop(); screen('sSetup'); $('bResume').classList.toggle('hide', !S || !all.length); };
+$('bReset').onclick = reset; $('bAgain').onclick = reset;
+$('bBracket').onclick = () => { $('mBracket').innerHTML = bracketHTML(); $('modal').classList.remove('hide'); };
+$('bClose').onclick = () => $('modal').classList.add('hide');
+$('modal').onclick = e => { if (e.target.id === 'modal') $('modal').classList.add('hide'); };
+
+// iPad / iPhone : on « débloque » le son au premier toucher pour que l'enchaînement auto marche
+document.addEventListener('pointerdown', () => {
+  if (!au.getAttribute('src')) { au.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA='; au.play().catch(() => {}); }
+}, { once:true, capture:true });
+
+try { const id = +localStorage.getItem('tournoi-artist'); A = ARTISTS.find(a => a.id === id) || A; } catch(e){}
+artistsUI();
+load();
+}
+</script>
+</body>
+</html>
