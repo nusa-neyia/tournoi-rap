@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qui est l'artiste ?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0911;--panel:#13111b;--panel2:#1c1928;--line:#272336;--line2:#342e4a;
+  --ink:#eeebf7;--mute:#8d87a6;--dim:#5d5873;
+  --vio:#6d28d9;--vio2:#8b5cf6;--vio3:#a78bfa;
+  --ok:#34d399;--ko:#f87171;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:clip;
+  background:radial-gradient(900px 500px at 50% -10%,#2a1a5a55,transparent 70%),var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--vio2);outline-offset:3px}
+.disp{font-family:Unbounded,"Arial Black",sans-serif;font-weight:900;text-transform:uppercase;line-height:1;letter-spacing:-.01em}
+.lbl{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.hide{display:none!important}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px max(3vw,16px);border-bottom:1px solid #1f1b33}
+.logo{font-size:20px;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.logo i{width:12px;height:22px;background:var(--vio2);clip-path:polygon(0 0,100% 50%,0 100%);display:block}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid var(--line2);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:13px;color:var(--vio3);background:var(--panel)}
+.btn:hover{border-color:var(--vio2);color:var(--ink)}
+.btn.main{background:linear-gradient(180deg,#7c3aed,#5b21b6);border-color:#7c3aed;color:#fff;font-size:15px;padding:16px 34px;box-shadow:0 10px 30px #6d28d955}
+.btn.main:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+main{max-width:1120px;margin:0 auto;padding:22px max(3vw,14px) 40px}
+
+.panel{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,28px)}
+.panel::after{content:"";position:absolute;left:28%;right:4%;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--vio2),var(--vio))}
+
+/* réglages */
+.homehead{margin:8px 0 24px}
+.homehead h1{font-size:clamp(34px,5vw,60px);margin:0 0 10px}
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.opt+.opt{margin-top:20px}
+.opt .lbl{display:block;margin-bottom:10px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{border:1px solid var(--line2);border-radius:12px;padding:10px 16px;min-height:44px;background:var(--bg);font-weight:700;color:var(--mute)}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--vio);border-color:var(--vio2);color:#fff}
+.rules{color:var(--mute);font-size:15px;margin:0;padding-left:20px}
+.rules li+li{margin-top:6px}
+.rules b{color:var(--ink)}
+.go{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:26px}
+.teaser{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-content:center}
+.teaser div{aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.teaser img{width:100%;height:100%;object-fit:cover;filter:blur(10px);transform:scale(1.2)}
+
+/* jeu */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 20px}
+.bar .big{font-size:clamp(22px,2.8vw,30px);color:var(--vio3)}
+.prog{flex:1 1 200px;max-width:420px}
+.prog i{display:block;height:6px;border-radius:6px;background:#221f30;overflow:hidden}
+.prog i b{display:block;height:100%;background:var(--vio2);transition:width .3s}
+.prog span{font-size:12px;color:var(--mute);font-weight:700;letter-spacing:.12em}
+
+.stage{--ph:clamp(220px,calc(100svh - 250px),560px);display:grid;grid-template-columns:var(--ph) minmax(0,420px);justify-content:center;align-items:center;gap:clamp(18px,3vw,40px);margin-top:18px}
+.photo{position:relative;width:var(--ph);aspect-ratio:1;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);transition:box-shadow .25s,border-color .25s}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.18);transition:filter 1.2s ease,transform 1.2s ease}
+.photo.clear img{transform:scale(1)}
+.photo .pts{position:absolute;top:14px;right:14px;z-index:2;background:#0a0911cc;border:1px solid var(--line2);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;color:var(--vio3)}
+.photo .tm{position:absolute;left:0;right:0;bottom:0;height:5px;background:#ffffff14;z-index:2}
+.photo .tm b{display:block;height:100%;width:0;background:var(--vio2)}
+.photo .reveal{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:18px 20px 22px;background:linear-gradient(180deg,#0a091100,#0a0911f0 60%);transform:translateY(100%);transition:transform .35s}
+.photo.clear .reveal{transform:none}
+.reveal .nm{font-size:clamp(24px,3.4vw,40px);overflow-wrap:anywhere}
+.reveal .res{font-weight:800;letter-spacing:.14em;text-transform:uppercase;font-size:13px;margin-bottom:6px}
+.photo.good{border-color:var(--ok);box-shadow:0 0 0 3px #34d39955,0 0 60px #34d39933}
+.photo.bad{border-color:var(--ko);box-shadow:0 0 0 3px #f8717155}
+.good .res{color:var(--ok)}.bad .res{color:var(--ko)}
+
+.side h2{font-size:clamp(20px,2.4vw,28px);margin:0 0 6px}
+.side .lbl{display:block;margin-bottom:16px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:1px solid var(--line2);border-radius:14px;background:var(--panel);min-height:64px;padding:12px 14px;font-weight:800;font-size:16px;text-align:center;overflow-wrap:anywhere;transition:border-color .15s,background .15s,transform .15s}
+.choice:hover:not(:disabled){border-color:var(--vio2);background:var(--panel2);transform:translateY(-2px)}
+.choice:disabled{cursor:default}
+.choice.ok{background:#34d39922;border-color:var(--ok);color:var(--ok)}
+.choice.ko{background:#f8717122;border-color:var(--ko);color:var(--ko)}
+.choice.fade{opacity:.35}
+.typed{display:flex;gap:8px}
+.typed input{flex:1;min-height:56px;border:1px solid var(--line2);border-radius:14px;background:var(--bg);padding:0 16px;font-size:18px;font-weight:700;outline:none}
+.typed input:focus{border-color:var(--vio2);box-shadow:0 0 0 3px #8b5cf633}
+.typed.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.hint{font-size:13px;color:var(--dim);margin-top:8px;min-height:20px}
+.hint.ko{color:var(--ko)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+/* fin */
+.end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,44px);align-items:start}
+.end h1{font-size:clamp(40px,7vw,84px);margin:10px 0 6px;color:var(--vio3)}
+.end p{color:var(--mute);margin:0 0 6px;font-size:18px}
+.recap{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:60vh;overflow:auto;padding:2px}
+.recap div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;border:2px solid var(--ko)}
+.recap div.w{border-color:var(--ok)}
+.recap img{width:100%;height:100%;object-fit:cover;display:block}
+.recap span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11px;font-weight:800;background:linear-gradient(180deg,transparent,#0a0911ee);line-height:1.15}
+.recap em{position:absolute;top:4px;right:4px;font-style:normal;font-size:11px;font-weight:800;background:#0a0911cc;border-radius:999px;padding:1px 7px}
+
+@media(max-width:820px),(orientation:portrait){
+  .stage{--ph:min(100%,calc(100svh - 440px),520px);grid-template-columns:minmax(0,520px);justify-items:center;gap:16px}
+  .photo{width:min(var(--ph),100%);min-width:200px}
+  .side{width:100%}
+  .side h2,.side .lbl{display:none}
+}
+@media(max-width:720px){
+  .setup,.end{grid-template-columns:1fr}
+  .teaser{order:-1}
+  .choice{min-height:54px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo disp" href="./" aria-label="Accueil"><i></i>Qui est l'artiste</a>
+  <div class="nav">
+    <button class="btn hide" id="bQuit">Arrêter</button>
+    <a class="btn" href="./">Tournoi</a>
+  </div>
+</header>
+
+<main>
+  <!-- réglages -->
+  <section id="sSetup">
+    <div class="homehead">
+      <h1 class="disp">Qui est l'artiste ?</h1>
+      <div class="lbl">Une photo floutée, un rappeur à trouver</div>
+    </div>
+    <div class="setup">
+      <div class="panel">
+        <div class="opt">
+          <span class="lbl">Nombre de photos</span>
+          <div class="seg" id="optN"></div>
+        </div>
+        <div class="opt">
+          <span class="lbl">Réponse</span>
+          <div class="seg" id="optMode">
+            <button data-v="qcm" aria-pressed="true">4 choix</button>
+            <button data-v="txt" aria-pressed="false">Écrire le nom</button>
+          </div>
+        </div>
+        <div class="opt">
+          <span class="lbl">Vitesse du défloutage</span>
+          <div class="seg" id="optSpeed">
+            <button data-v="5" aria-pressed="false">Lent</button>
+            <button data-v="3.5" aria-pressed="true">Normal</button>
+            <button data-v="2" aria-pressed="false">Rapide</button>
+          </div>
+        </div>
+        <div class="go">
+          <button class="btn main" id="bStart">Jouer</button>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="lbl" style="display:block;margin-bottom:12px">Règles</span>
+        <ul class="rules">
+          <li>La photo est <b>très floue</b> au début et devient nette petit à petit.</li>
+          <li>Plus tu trouves vite, plus tu gagnes : <b>5 points</b>, puis 4, 3, 2, 1.</li>
+          <li><b>Défloute</b> pour avoir un indice, mais ça coûte un point.</li>
+          <li>Mauvaise réponse ou <b>Passer</b> : 0 point.</li>
+        </ul>
+        <div class="teaser" id="teaser" style="margin-top:20px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- jeu -->
+  <section id="sGame" class="hide">
+    <div class="panel bar">
+      <div><div class="lbl">Photo</div><div class="big disp" id="gRound">1 / 10</div></div>
+      <div class="prog"><span id="gLeft">10 restantes</span><i><b id="gProg" style="width:0"></b></i></div>
+      <div style="text-align:right"><div class="lbl">Score</div><div class="big disp" id="gScore">0</div></div>
+    </div>
+    <div class="stage">
+      <div class="photo" id="photo">
+        <img id="pImg" alt="Photo floutée d'un rappeur">
+        <span class="pts" id="pPts">5 pts</span>
+        <div class="tm"><b id="pTm"></b></div>
+        <div class="reveal"><div class="res" id="rRes"></div><div class="nm disp" id="rName"></div></div>
+      </div>
+      <div class="side">
+        <h2 class="disp">C'est qui ?</h2>
+        <span class="lbl" id="sideLbl">Choisis le bon nom</span>
+        <div class="choices" id="choices"></div>
+        <form class="typed hide" id="typed" autocomplete="off">
+          <input id="tIn" placeholder="Nom du rappeur" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn main" style="padding:0 22px">OK</button>
+        </form>
+        <div class="hint" id="hint"></div>
+        <div class="acts">
+          <button class="btn" id="bClear">Défloute (−1)</button>
+          <button class="btn" id="bSkip">Passer</button>
+          <button class="btn main hide" id="bNext">Suivant</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- fin -->
+  <section id="sEnd" class="hide">
+    <div class="end">
+      <div class="panel">
+        <div class="lbl">Score final</div>
+        <h1 class="disp" id="eScore">0</h1>
+        <p id="eFound"></p>
+        <p id="eMsg" style="color:var(--ink);font-weight:800"></p>
+        <div class="go">
+          <button class="btn main" id="bAgain">Rejouer</button>
+          <button class="btn" id="bSettings">Réglages</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl" style="margin-bottom:12px">Récap</div>
+        <div class="recap" id="recap"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// [nom, photo Deezer]
+const RAW = [["Werenoi","c9a941ffdfec123385b9e0b8b20f9ac0"],["Ninho","7601c5c0e2bd16cb585898316fd0dfec"],["SCH","50e50c8c9204a9bb953303de2ff52fe8"],["Koba LaD","93372c1fdc04dba60644e7d6b4e238e3"],["Zola","5d4f7e9995868d0cc9b23259a681f7f8"],["Jul","16eb681d72934d4db17088dfc216669d"],["PNL","9277fdce45b79945918c24f69cb6e8e3"],["Booba","38b687e97c6874e744d305ef2ca8d0d0"],["Kaaris","8a9a1bab807db8050351e3278ef56483"],["Damso","f1a596b126611260994271ce4cb54bb0"],["Gazo","54c1dc208f92240e9d56b595708ed284"],["Niska","f03af182a46b9f16be9c3a16d0771286"],["Naps","9ee5c26686a77948eee226920b48c8c0"],["Soolking","590841214b6ab3cb5fecc5245ff5db6b"],["Lacrim","69f34d0c06dd1393ed2fc981bd75391f"],["Rohff","ecc370565ea0075d56d25aebc1eb97fc"],["La Fouine","d9347b8837fa512b438fd83cfb44a0bf"],["Sofiane","8c9297e9604abb466183f66a5d10e36a"],["Freeze Corleone","cdac7dd9008bcce4c12809c93989e348"],["Orelsan","cb21b6617783e6050240ba76ca9b3034"],["Vald","c49cad70e83b5dccd3ebd0c96cb098d4"],["Alonzo","6135b5af00e064cc9582748d3c51612a"],["Leto","1167ea13ff15793dab8528f7cef9e9ac"],["Maes","14c919011b4dc5575aa64bcf7311aa5d"],["Heuss L'enfoiré","af51b1402b32aed423c0fefcaea21be7"],["Gradur","bcdc5604c1e8a8c3f212be3082b980c3"],["GIMS","ba02785ee0a58180ca0e8dd37190d107"],["Soprano","45f842b249d802e78c8c9051532cf240"],["SDM","330038fdb64b558777faf2fc04a78389"],["Guy2Bezbar","5e0754aa0d3ebef5753966a98452dd30"],["Zkr","2f0986bbdbabe90f4aa1901def8e9dac"],["Bigflo & Oli","07408e0ffeeae4b388e5b35c22c3ede3"],["Timal","49a230282599d7354c95a5be736c906c"],["Rsko","154f477c302890af598f67d74332603a"],["Kerchak","acca7f8bbbb166112992517324ec3b15"],["Hatik","07a828c5bc2d8c18c939711a50902b6f"],["Naza","151dee5608b02df4b5b36190c1b74df6"],["KeBlack","7478b5c1c63a039103ec52f9eb99b17c"],["Landy","821d7de384a7d54485ebe5be2fb0ffe2"],["Bosh","a5247f2aca22095ea406e1c5ebc7af65"],["Gambino La MG","4cb970c5470d755c9c30295b84c33d0a"],["PLK","f57f9dca944e55afdd99802491c49823"],["Niro","572831844e25b714cab8a26059831a20"],["Lartiste","bebf28cdc0e98b16049580bd08423144"],["Elams","bb492b57d9afd5ac4e16b48221782ecc"],["Bouss","76f414b6e2dba3ff2d0e7c4b4dd87bc4"],["Mister V","be5c9487954a446a1b70212883fea9b0"],["Moha La Squale","1ddfb94bbf38693aed5cadcfea8174ed"],["Shay","407b92533e5e3b49d691cd1425ccddb5"],["Kofs","c5661c438528160ad5c33f7a2b98055e"],["DA Uzi","a03b90939750c2613092e243d993c567"],["Jolagreen23","ee7069da951e11e206128ffb55e1f3d7"],["Sneazzy","5877635570c7c7f7983f5a8a81cb7663"]];
+// autres façons d'écrire le nom, acceptées en mode « Écrire le nom »
+const ALIAS = {
+  'Koba LaD':['koba','kobalade'], 'GIMS':['maitregims'], "Heuss L'enfoiré":['heuss','heusslenfoire'],
+  'Bigflo & Oli':['bigfloetoli','bigflo','bigflooli'], 'La Fouine':['fouine'], 'Gambino La MG':['gambino'],
+  'Moha La Squale':['moha'], 'Mister V':['mrv'], 'Guy2Bezbar':['guydebezbar','guy2bez'], 'Jolagreen23':['jolagreen'],
+  'Freeze Corleone':['freeze'], 'DA Uzi':['uzi'], 'Sofiane':['fianso'], 'KeBlack':['keblack'], 'Soprano':['sopra'],
+  'Werenoi':['werenoir'], 'Jul':['jull'], 'PLK':['polak'], 'Kaaris':['karis'], 'Soolking':['soolkin'],
+};
+const ART = RAW.map(([n, p]) => ({ n, img: `https://cdn-images.dzcdn.net/images/artist/${p}/500x500-000000-80-0-0.jpg` }));
+const BLUR = [42, 28, 18, 10, 5];          // flou à 5, 4, 3, 2, 1 point(s)
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'et').replace(/[^a-z0-9]/g, '');
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function lev(a, b){
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+  { d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1); }
+  return d[a.length][b.length];
+}
+function matches(input, a){
+  const x = norm(input); if (!x) return false;
+  const keys = [norm(a.n), ...(ALIAS[a.n] || [])];
+  return keys.some(k => k === x || (k.length >= 4 && lev(k, x) <= (k.length >= 9 ? 2 : 1)));
+}
+
+const opts = { n: 10, mode: 'qcm', speed: 3.5 };
+let deck = [], i = 0, score = 0, level = 0, done = false, results = [], tick = null, t0 = 0;
+
+function screen(id){
+  ['sSetup', 'sGame', 'sEnd'].forEach(s => $(s).classList.toggle('hide', s !== id));
+  $('bQuit').classList.toggle('hide', id !== 'sGame');
+  scrollTo(0, 0);
+}
+function seg(el, key, parse){
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    opts[key] = parse(b.dataset.v);
+  });
+}
+$('optN').innerHTML = [10, 20, 30].map(n => `<button data-v="${n}" aria-pressed="${n === 10}">${n}</button>`).join('')
+  + `<button data-v="${ART.length}" aria-pressed="false">Tous (${ART.length})</button>`;
+seg($('optN'), 'n', Number); seg($('optMode'), 'mode', String); seg($('optSpeed'), 'speed', Number);
+$('teaser').innerHTML = shuffle(ART.slice()).slice(0, 8).map(a => `<div><img src="${a.img}" alt=""></div>`).join('');
+
+function start(){
+  deck = shuffle(ART.slice()).slice(0, opts.n);
+  i = 0; score = 0; results = [];
+  $('choices').classList.toggle('hide', opts.mode !== 'qcm');
+  $('typed').classList.toggle('hide', opts.mode !== 'txt');
+  $('sideLbl').textContent = opts.mode === 'qcm' ? 'Choisis le bon nom' : 'Écris son nom';
+  screen('sGame');
+  round();
+}
+
+function preload(k){ if (deck[k]) new Image().src = deck[k].img; }
+
+function round(){
+  const a = deck[i];
+  done = false; level = 0;
+  const ph = $('photo'); ph.className = 'photo';
+  const img = $('pImg');
+  img.style.transition = 'none'; img.style.filter = `blur(${BLUR[0]}px)`; img.offsetWidth; img.style.transition = '';
+  img.src = a.img;
+  $('rRes').textContent = ''; $('rName').textContent = '';
+  $('hint').textContent = ''; $('hint').className = 'hint';
+  $('bNext').classList.add('hide'); $('bClear').classList.remove('hide'); $('bSkip').classList.remove('hide');
+  $('gRound').textContent = `${i + 1} / ${deck.length}`;
+  $('gLeft').textContent = deck.length - i === 1 ? 'Dernière photo' : `${deck.length - i} restantes`;
+  $('gProg').style.width = (i / deck.length * 100) + '%';
+  $('gScore').textContent = score;
+  if (opts.mode === 'qcm') {
+    const others = shuffle(ART.filter(x => x !== a)).slice(0, 3);
+    $('choices').innerHTML = shuffle([a, ...others]).map(x => `<button class="choice" data-n="${x.n.replace(/"/g, '&quot;')}">${x.n}</button>`).join('');
+  } else {
+    $('tIn').value = ''; $('tIn').disabled = false;
+    setTimeout(() => $('tIn').focus(), 50);
+  }
+  setLevel(0);
+  preload(i + 1);
+  // le flou descend tout seul d'un cran toutes les `speed` secondes (dès que la photo est chargée)
+  clearInterval(tick);
+  const go = () => { t0 = Date.now(); clearInterval(tick); tick = setInterval(step, 100); };
+  if (img.complete && img.naturalWidth) go(); else { img.onload = go; img.onerror = go; }
+}
+function step(){
+  if (done) return;
+  const per = opts.speed * 1000, el = Date.now() - t0;
+  const lv = Math.min(BLUR.length - 1, Math.floor(el / per));
+  if (lv > level) setLevel(lv);
+  $('pTm').style.width = (level >= BLUR.length - 1 ? 100 : (el % per) / per * 100) + '%';
+}
+function setLevel(lv){
+  level = lv;
+  $('pImg').style.filter = `blur(${BLUR[lv]}px)`;
+  $('pPts').textContent = pts() + (pts() > 1 ? ' pts' : ' pt');
+  $('bClear').disabled = lv >= BLUR.length - 1;
+}
+const pts = () => BLUR.length - level;
+
+$('bClear').onclick = () => {
+  if (done || level >= BLUR.length - 1) return;
+  setLevel(level + 1);
+  t0 = Date.now() - level * opts.speed * 1000;   // le chrono repart du nouveau cran
+};
+
+function finish(ok){
+  done = true; clearInterval(tick);
+  const a = deck[i], got = ok ? pts() : 0;
+  score += got; results.push({ a, got });
+  const ph = $('photo'); ph.classList.add('clear', ok ? 'good' : 'bad');
+  $('pImg').style.filter = 'blur(0)';
+  $('pPts').textContent = ok ? `+${got}` : '0 pt';
+  $('pTm').style.width = '100%';
+  $('rRes').textContent = ok ? (got === 5 ? 'Direct, bien joué' : 'Trouvé') : 'Raté, c\'était';
+  $('rName').textContent = a.n;
+  $('gScore').textContent = score;
+  $('bClear').classList.add('hide'); $('bSkip').classList.add('hide');
+  $('bNext').classList.remove('hide'); $('bNext').textContent = i + 1 < deck.length ? 'Suivant' : 'Voir le score';
+  if (opts.mode === 'txt') $('tIn').disabled = true;
+  setTimeout(() => $('bNext').focus({ preventScroll: true }), 50);
+}
+
+$('choices').addEventListener('click', e => {
+  const b = e.target.closest('.choice'); if (!b || done) return;
+  const ok = b.dataset.n === deck[i].n;
+  $('choices').querySelectorAll('.choice').forEach(x => {
+    x.disabled = true;
+    if (x.dataset.n === deck[i].n) x.classList.add('ok');
+    else if (x === b) x.classList.add('ko');
+    else x.classList.add('fade');
+  });
+  finish(ok);
+});
+
+$('typed').addEventListener('submit', e => {
+  e.preventDefault();
+  if (done) return;
+  const v = $('tIn').value.trim(); if (!v) return;
+  if (matches(v, deck[i])) { finish(true); return; }
+  // mauvaise réponse : on retente, mais la photo se défloute d'un cran (−1 point)
+  const f = $('typed'); f.classList.remove('shake'); f.offsetWidth; f.classList.add('shake');
+  $('hint').className = 'hint ko';
+  if (level < BLUR.length - 1) { $('hint').textContent = `Non, c'est pas ${v}. −1 point, réessaie.`; $('bClear').onclick(); }
+  else { $('hint').textContent = `Non, c'est pas ${v}.`; finish(false); }
+  $('tIn').value = '';
+});
+
+$('bSkip').onclick = () => { if (!done) finish(false); };
+$('bNext').onclick = () => { i++; if (i < deck.length) round(); else end(); };
+$('bStart').onclick = start;
+$('bAgain').onclick = start;
+$('bSettings').onclick = () => screen('sSetup');
+$('bQuit').onclick = () => { clearInterval(tick); if (results.length) end(); else screen('sSetup'); };
+
+function end(){
+  clearInterval(tick);
+  const max = results.length * 5, found = results.filter(r => r.got).length;
+  $('eScore').textContent = `${score} / ${max}`;
+  $('eFound').textContent = `${found} rappeur${found > 1 ? 's' : ''} trouvé${found > 1 ? 's' : ''} sur ${results.length}`;
+  const r = max ? score / max : 0;
+  $('eMsg').textContent = r >= .85 ? 'Tu connais le rap français par cœur.' : r >= .6 ? 'Solide, t\'es calé.' : r >= .35 ? 'Pas mal, encore un effort.' : 'Faut écouter plus de rap.';
+  $('recap').innerHTML = results.map(x => `<div class="${x.got ? 'w' : ''}"><img src="${x.a.img}" alt=""><em>${x.got ? '+' + x.got : '0'}</em><span>${x.a.n}</span></div>`).join('');
+  screen('sEnd');
+}
+
+document.addEventListener('keydown', e => {
+  if ($('sGame').classList.contains('hide')) return;
+  if (done && e.key === 'Enter' && document.activeElement !== $('bNext')) { e.preventDefault(); $('bNext').click(); return; }
+  if (!done && opts.mode === 'qcm' && /^[1-4]$/.test(e.key)) $('choices').children[e.key - 1]?.click();
+});
+</script>
+</body>
+</html>
